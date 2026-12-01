@@ -24,6 +24,8 @@ const types = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
   '.ktx2': 'image/ktx2',
   '.otf': 'font/otf',
   '.ttf': 'font/ttf',
@@ -135,10 +137,33 @@ createServer(async (req, res) => {
       body = html.includes('</body>') ? html.replace('</body>', `${LIVE_CLIENT}\n</body>`) : html + LIVE_CLIENT;
     }
 
-    res.writeHead(200, {
+    const headers = {
       'Content-Type': types[ext] || 'application/octet-stream',
       'Cache-Control': 'no-cache',
-    });
+      'Accept-Ranges': 'bytes',
+    };
+
+    // videos are requested in pieces; Safari won't play them without this
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (range && (range[1] || range[2])) {
+      const size = body.length;
+      const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+      const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+      if (start > end) {
+        res.writeHead(416, { 'Content-Range': `bytes */${size}` });
+        res.end();
+        return;
+      }
+      res.writeHead(206, {
+        ...headers,
+        'Content-Range': `bytes ${start}-${end}/${size}`,
+        'Content-Length': end - start + 1,
+      });
+      res.end(body.subarray(start, end + 1));
+      return;
+    }
+
+    res.writeHead(200, { ...headers, 'Content-Length': Buffer.byteLength(body) });
     res.end(body);
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/plain' });

@@ -4,8 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Baaz — Building Mobility Infrastructure</title>
-  <link rel="preload" href="assets/hero/hero-bg.png" as="image">
-  <link rel="preload" href="assets/hero/hero-foreground.png" as="image">
+  <link rel="preload" href="assets/hero/hero-poster.jpg" as="image">
   <link rel="stylesheet" href="style.css">
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
@@ -17,18 +16,17 @@
   <!-- Captions that appear while you fly through the clouds. Edit the list in main.js (CAPTIONS). -->
   <div id="captions" aria-live="polite"></div>
 
-  <!-- ===== Hero (Figma node 2335:32). Slides away as you scroll into the clouds. ===== -->
+  <!-- ===== Hero video. Slides away as you scroll into the clouds. ===== -->
   <section class="hero" id="hero" aria-label="Introduction">
-    <img class="hero__bg" src="assets/hero/hero-bg.png" alt="" draggable="false">
+    <video class="hero__video" src="assets/hero/hero.mp4" poster="assets/hero/hero-poster.jpg"
+           autoplay muted loop playsinline preload="auto" disablepictureinpicture
+           aria-hidden="true" tabindex="-1"></video>
 
+    <!-- The headline is part of the video. This text version is for screen readers and
+         search engines, and shows on tall phone screens where the video's text is cropped out. -->
     <div class="hero__title-wrap">
-      <h1 class="hero__title">BUILDING MOBILITY<br aria-hidden="true"> INFRASTRUCTURE</h1>
+      <h1 class="hero__title">MOBILITY INFRASTRUCTURE THAT NEVER STOPS</h1>
     </div>
-
-    <!-- rider, scooter and swap station cut-out: sits above the headline -->
-    <img class="hero__fg" src="assets/hero/hero-foreground.png"
-         alt="A delivery rider in rain gear on an orange Baaz electric scooter next to a Baaz Swap battery station"
-         draggable="false">
 
     <div class="hero__content">
       <p class="hero__lede">Electric scooters, 60-second battery swaps and on-road servicing for India's delivery riders. One weekly plan.</p>

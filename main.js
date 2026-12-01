@@ -630,18 +630,30 @@ const progressEl = document.querySelector('#progress b');
 const hero = {
   root: document.getElementById('hero'),
   content: document.querySelector('.hero__content'),
+  video: document.querySelector('.hero__video'),
   last: -1,
 };
 
+// Play only while the hero is on screen, so the clouds get the full GPU.
+// People who ask their device for less motion see the still first frame.
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+function syncHeroVideo() {
+  const shouldPlay = hero.last < 1 && !reduceMotion.matches;
+  if (shouldPlay) hero.video.play().catch(() => {});   // blocked autoplay: the still frame stays
+  else hero.video.pause();
+}
+reduceMotion.addEventListener('change', syncHeroVideo);
+syncHeroVideo();
+
 function updateHero(t) {
   if (Math.abs(t - hero.last) < 0.0001) return;
+  const wasGone = hero.last >= 1;
   hero.last = t;
+  if (wasGone !== (t >= 1)) syncHeroVideo();
   const e = t * t * (3 - 2 * t);
   const h = hero.root.offsetHeight;
 
-  // The whole section lifts away as one piece. The background photo, headline
-  // and cut-out stay locked together: the cut-out is only there to put the
-  // headline behind the rider and station, so it must line up with the photo.
+  // the whole section lifts away as one piece
   hero.root.style.transform = `translate3d(0, ${(-e * (h + 2)).toFixed(1)}px, 0)`;
   hero.content.style.opacity = (1 - clamp(t / 0.35, 0, 1)).toFixed(3);
   hero.root.style.visibility = t >= 1 ? 'hidden' : 'visible';
@@ -707,6 +719,7 @@ function resize() {
 window.addEventListener('resize', resize);
 
 let last = performance.now();
+let sceneDrawn = false;
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
@@ -723,7 +736,12 @@ function frame(now) {
   hintEl.style.opacity = scroll.heroProgress < 1 || p > 0.02 ? 0 : 1;
   progressEl.style.transform = `scaleY(${scroll.overall.toFixed(4)})`;
 
-  renderer.render(scene, camera);
+  // While the hero fully covers the scene, don't draw clouds nobody can see.
+  // The first frame is still drawn, so there's no hitch when scrolling starts.
+  if (scroll.heroProgress > 0 || !sceneDrawn) {
+    renderer.render(scene, camera);
+    sceneDrawn = true;
+  }
   requestAnimationFrame(frame);
 }
 
