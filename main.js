@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { KTX2Loader } from './vendor/loaders/KTX2Loader.js';
+import { createLoader, fetchWithProgress, trackVideo } from './loader.js';
 
 /* =====================================================================
    SETTINGS — the numbers you are most likely to tweak
@@ -498,6 +499,7 @@ class ScrollManager {
   }
 
   add(delta) {
+    if (document.documentElement.classList.contains('is-loading')) return;   // no scrolling under the loader
     this.target = clamp(this.target + delta, 0, this.total);
   }
 
@@ -622,7 +624,7 @@ class Captions {
    BOOT
    ===================================================================== */
 const canvas = document.getElementById('scene');
-const loaderEl = document.getElementById('loader');
+const loader = createLoader(document.getElementById('loader'));
 const hintEl = document.getElementById('hint');
 const progressEl = document.querySelector('#progress b');
 
@@ -644,6 +646,24 @@ function syncHeroVideo() {
 }
 reduceMotion.addEventListener('change', syncHeroVideo);
 syncHeroVideo();
+
+// The loader's white bar fills as these download. Weights are rough file sizes in bytes.
+const loadJobs = {
+  clouds: loader.track(85e3),
+  map: loader.track(3.3e6),
+  video: loader.track(5.1e6),
+  fonts: loader.track(2e5),
+  scene: loader.track(4e5),      // building the scene after the downloads
+};
+trackVideo(hero.video, loadJobs.video);
+document.fonts.ready.then(() => loadJobs.fonts.done());
+
+// start the video from its first frame as the loader opens onto it
+document.documentElement.addEventListener('transitionstart', function restart(e) {
+  if (!e.target.classList?.contains('loader__panel')) return;
+  document.documentElement.removeEventListener('transitionstart', restart);
+  if (!reduceMotion.matches) { hero.video.currentTime = 0; syncHeroVideo(); }
+});
 
 function updateHero(t) {
   if (Math.abs(t - hero.last) < 0.0001) return;
@@ -693,9 +713,15 @@ let cityMap = null;
 function loadTextures() {
   const ktx2 = new KTX2Loader().setTranscoderPath('./vendor/basis/').detectSupport(renderer);
   const cloudsFile = './assets/clouds.ktx2';
+  const progress = (job) => (e) => { if (e.total) job.progress(e.loaded / e.total); };
+  const mapBlob = fetchWithProgress('./assets/map.webp', (f) => loadJobs.map.progress(f));
   return Promise.all([
-    ktx2.loadAsync(cloudsFile),
-    new THREE.TextureLoader().loadAsync('./assets/map.webp'),
+    ktx2.loadAsync(cloudsFile, progress(loadJobs.clouds)).finally(() => loadJobs.clouds.done()),
+    mapBlob.then(async (blob) => {
+      const url = URL.createObjectURL(blob);
+      try { return await new THREE.TextureLoader().loadAsync(url); }
+      finally { URL.revokeObjectURL(url); loadJobs.map.done(); }
+    }),
   ]).then(([cloudsTex, mapTex]) => {
     ktx2.dispose();
     cloudsTex.colorSpace = THREE.SRGBColorSpace;
@@ -759,15 +785,15 @@ loadTextures()
     const startAt = parseFloat(new URLSearchParams(location.search).get('p'));
     if (!Number.isNaN(startAt)) scroll.jump(startAt);
 
-    loaderEl.classList.add('done');
     last = performance.now();
-    requestAnimationFrame(frame);
+    requestAnimationFrame(frame);     // draw the scene now, so it's ready under the loader
+    loadJobs.scene.done();          // the bar can now reach 100% and open
   })
   .catch((err) => {
     console.error(err);
-    loaderEl.classList.add('error');
-    loaderEl.textContent =
+    loader.fail(
       location.protocol === 'file:'
         ? 'This page needs a local server. Run "node serve.mjs" in this folder, then open http://localhost:5173'
-        : 'Could not load the scene. Check the browser console for details.';
+        : 'Could not load the scene. Check the browser console for details.',
+    );
   });

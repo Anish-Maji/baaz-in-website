@@ -153,36 +153,119 @@ html, body {
   transform: scaleY(0);
 }
 
-/* ---------- loader ---------- */
-#loader {
+/* =====================================================================
+   LOADER (Figma node 2361:11)
+   Two dark panels with the white bar between them. --p (0 → 1) is the load
+   progress, set by loader.js. On reveal the bar fades to a thin slit showing
+   the site, and the panels slide apart.
+   ===================================================================== */
+.loader {
+  --p: 0;
+  --bar-top: calc(50% + 11px);      /* Figma: bar at y 551 on a 1080 frame */
+  --bar-h: 10px;
+  --open: cubic-bezier(0.77, 0, 0.18, 1);
   position: fixed;
   inset: 0;
   z-index: 30;
-  display: grid;
-  place-items: center;
-  background: var(--sky);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-  transition: opacity 0.9s ease;
+  pointer-events: auto;
 }
 
-#loader.done {
-  opacity: 0;
+.loader__panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--nav-bg);         /* #1a1a1a */
+  transition: transform 0.95s var(--open);
+  will-change: transform;
+}
+.loader__panel--top    { top: 0; height: var(--bar-top); }
+.loader__panel--bottom { top: calc(var(--bar-top) + var(--bar-h)); bottom: 0; }
+
+/* the logo sits 40px above the bar */
+.loader__logo {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - var(--bar-top) + 40px);
+  width: min(293px, 62vw);
+  aspect-ratio: 294 / 50;
+  transform: translateX(-50%);
+  transition: opacity 0.35s ease, transform 0.5s var(--open);
+}
+.loader__logo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* dim copy underneath; the bright copy is wiped in from the left as the page loads */
+.loader__logo-base { opacity: 0.22; }
+.loader__logo-fill {
+  --edge: calc(var(--p) * 130% - 15%);
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--edge) - 15%), transparent var(--edge));
+  mask-image: linear-gradient(90deg, #000 calc(var(--edge) - 15%), transparent var(--edge));
+}
+
+.loader__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--bar-top);
+  height: var(--bar-h);
+  background: var(--nav-bg);         /* covers the gap between the panels until the reveal */
+  transition: opacity 0.25s ease;
+}
+.loader__fill {
+  display: block;
+  height: 100%;
+  background: var(--white);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.loader__msg {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--bar-top) + 48px);
+  width: min(520px, calc(100% - 32px));
+  margin: 0;
+  transform: translateX(-50%);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--grey-400);
+}
+.loader__msg:empty { display: none; }
+
+/* reveal: logo lifts away, the bar becomes a slit onto the site, the slit opens */
+.loader.is-revealing .loader__logo { opacity: 0; transform: translate(-50%, -14px); }
+.loader.is-revealing .loader__bar { opacity: 0; }
+.loader.is-revealing .loader__panel { transition-delay: 0.22s; }
+.loader.is-revealing .loader__panel--top    { transform: translateY(-100%); }
+.loader.is-revealing .loader__panel--bottom { transform: translateY(100%); }
+
+.loader.done {
+  visibility: hidden;
   pointer-events: none;
 }
 
-#loader.error {
-  padding: 24px;
-  text-align: center;
-  letter-spacing: 0.05em;
-  text-transform: none;
-  font-size: 0.95rem;
-  line-height: 1.5;
-  color: var(--ink);
+/* the hero settles in as the panels open */
+.is-loading .hero__video { transform: scale(1.12); }
+.is-loading .hero__lede,
+.is-loading .hero__actions { opacity: 0; transform: translateY(16px); }
+
+.hero__video {
+  transition: transform 1.3s cubic-bezier(0.22, 1, 0.36, 1) 0.22s;
 }
+.hero__lede,
+.hero__actions {
+  transition: opacity 0.7s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.is-revealing .hero__lede    { transition-delay: 0.7s; }
+.is-revealing .hero__actions { transition-delay: 0.8s; }
+.is-revealing .hero__video   { transform: none; }
+.is-revealing .hero__lede,
+.is-revealing .hero__actions { opacity: 1; transform: none; }
 
 /* =====================================================================
    NAV
@@ -406,4 +489,12 @@ html, body {
 
 @media (prefers-reduced-motion: reduce) {
   #hint i { animation: none; }
+
+  /* loader just fades out, nothing slides or zooms */
+  .loader { transition: opacity 0.4s ease; }
+  .loader.is-revealing { opacity: 0; }
+  .loader.is-revealing .loader__panel { transform: none; }
+  .is-loading .hero__video,
+  .is-loading .hero__lede,
+  .is-loading .hero__actions { transform: none; }
 }

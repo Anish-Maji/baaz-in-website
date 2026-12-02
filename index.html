@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="is-loading">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Baaz — Building Mobility Infrastructure</title>
+  <link rel="preload" href="assets/loader/baaz-logo.svg" as="image">
   <link rel="preload" href="assets/hero/hero-poster.jpg" as="image">
   <link rel="stylesheet" href="style.css">
   <script type="importmap">
@@ -61,8 +62,18 @@
 
   <div id="progress"><b></b></div>
 
-  <div id="loader">
-    <span>Loading</span>
+  <!-- ===== Intro loader (Figma node 2361:11). The bar fills as the site downloads,
+       then splits open onto the page. Logic in loader.js. ===== -->
+  <div id="loader" class="loader" role="progressbar" aria-label="Loading Baaz"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="loader__panel loader__panel--top"></div>
+    <div class="loader__panel loader__panel--bottom"></div>
+    <div class="loader__logo">
+      <img class="loader__logo-base" src="assets/loader/baaz-logo.svg" width="294" height="50" alt="">
+      <img class="loader__logo-fill" src="assets/loader/baaz-logo.svg" width="294" height="50" alt="Baaz">
+    </div>
+    <div class="loader__bar"><span class="loader__fill"></span></div>
+    <p class="loader__msg" role="alert"></p>
   </div>
 
   <script type="module" src="main.js"></script>

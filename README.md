@@ -21,8 +21,9 @@ Live reload is built in: saving a `.css` file updates the page instantly, saving
 | `index.html` | Page structure: nav, hero, cloud canvas |
 | `style.css` | All styling, including the Figma design tokens |
 | `main.js` | Scroll system, hero slide-out, cloud layer, map |
+| `loader.js` | Intro loader: the bar follows real download progress, then splits open onto the site |
 | `serve.mjs` | Local server with live reload |
-| `assets/` | Hero images, logo, fonts, cloud atlas, map |
+| `assets/` | Hero video, logos, fonts, cloud atlas, map |
 | `vendor/` | three.js and the KTX2 / Basis decoder |
 
 ## Tweaking
