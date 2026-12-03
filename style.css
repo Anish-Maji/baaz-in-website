@@ -25,6 +25,8 @@
   --grey-400: #9a9a9a;
   --grey-950: #0d0d0d;
   --nav-bg: #1a1a1a;
+  --grey-900: #1a1a1a;
+  --grey-600: #666666;
   --white: #ffffff;
   --nav-h: 72px;
 
@@ -65,29 +67,37 @@ html, body {
   padding: 0 24px;
 }
 
+/* Figma node 2366:122. Sizes are 64px / 32px at 1920 wide and scale with the
+   screen; the box width (--caption-w, set per caption in main.js) decides the wrap. */
 .caption {
   grid-area: 1 / 1;
-  max-width: 16ch;
+  width: var(--caption-w, 14.28em);
+  max-width: 100%;
   margin: 0;
   text-align: center;
-  font-size: clamp(2.2rem, 7vw, 5.5rem);
-  font-weight: 700;
-  line-height: 1.02;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
+  font-family: var(--font-body);
+  font-weight: 900;                         /* Stratum2 Black */
+  font-size: clamp(30px, 3.34vw, 64px);
+  line-height: 1.0625;                      /* 68 / 64 */
+  text-transform: uppercase;
+  color: var(--grey-900);
   opacity: 0;
   will-change: opacity, transform;
-  text-shadow: 0 2px 30px rgba(255, 255, 255, 0.85);
+  text-shadow: 0 2px 30px rgba(255, 255, 255, 0.85);   /* keeps it readable over the map */
 }
 
+/* Web Type / Primary / H2 Regular */
 .caption small {
   display: block;
-  margin-top: 0.9em;
-  font-size: 0.2em;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
+  font-weight: 400;
+  font-size: 0.5em;                         /* 32px */
+  line-height: 1.0625;                      /* 34 / 32 */
+  text-transform: none;
+  color: var(--grey-600);
+}
+
+@media (max-width: 768px) {
+  .caption small { font-size: max(17px, 0.5em); }
 }
 
 /* ---------- scroll hint ---------- */
@@ -203,14 +213,16 @@ body.is-dragging-map #scene { cursor: grabbing; }
 /* =====================================================================
    LOADER (Figma node 2361:11)
    Two dark panels with the white bar between them. --p (0 → 1) is the load
-   progress, set by loader.js. On reveal the bar fades to a thin slit showing
-   the site, and the panels slide apart.
+   progress, set by loader.js. On reveal the logo flies up into the nav bar,
+   the bar fades to a thin slit showing the site, and the panels slide apart.
    ===================================================================== */
 .loader {
   --p: 0;
   --bar-top: calc(50% + 11px);      /* Figma: bar at y 551 on a 1080 frame */
   --bar-h: 10px;
   --open: cubic-bezier(0.77, 0, 0.18, 1);
+  --open-delay: 0.22s;              /* the flying logo follows the top panel, so this times it too */
+  --open-time: 0.95s;               /* keep REVEAL_MS in loader.js longer than delay + time */
   position: fixed;
   inset: 0;
   z-index: 30;
@@ -222,7 +234,7 @@ body.is-dragging-map #scene { cursor: grabbing; }
   left: 0;
   right: 0;
   background: var(--nav-bg);         /* #1a1a1a */
-  transition: transform 0.95s var(--open);
+  transition: transform var(--open-time) var(--open);
   will-change: transform;
 }
 .loader__panel--top    { top: 0; height: var(--bar-top); }
@@ -286,8 +298,18 @@ body.is-dragging-map #scene { cursor: grabbing; }
 
 /* reveal: logo lifts away, the bar becomes a slit onto the site, the slit opens */
 .loader.is-revealing .loader__logo { opacity: 0; transform: translate(-50%, -14px); }
+
+/* …or, normally, the logo rides the top panel up into the nav bar's logo
+   (loader.js moves it every frame, so no CSS transition here) */
+.loader .loader__logo.is-flying {
+  opacity: 1;
+  transition: none;
+}
+
+/* the nav logo stays hidden until the flying logo lands on it */
+.is-loading .nav__logo { opacity: 0; }
 .loader.is-revealing .loader__bar { opacity: 0; }
-.loader.is-revealing .loader__panel { transition-delay: 0.22s; }
+.loader.is-revealing .loader__panel { transition-delay: var(--open-delay); }
 .loader.is-revealing .loader__panel--top    { transform: translateY(-100%); }
 .loader.is-revealing .loader__panel--bottom { transform: translateY(100%); }
 

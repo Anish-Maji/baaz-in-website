@@ -10,7 +10,7 @@
 
 const MIN_FILL_SECONDS = 1.1;   // the bar never fills faster than this, even when everything is cached
 const HOLD_MS = 180;            // pause on the full bar before the reveal
-const REVEAL_MS = 1100;         // must match the slowest transition in style.css
+const REVEAL_MS = 1250;         // must outlast the slowest transition in style.css (0.22s delay + 0.95s)
 
 export function createLoader(el) {
   const fill = el.querySelector('.loader__fill');
@@ -51,15 +51,47 @@ export function createLoader(el) {
   requestAnimationFrame(tick);
 
   function reveal() {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce) flyLogoToNav();
     document.documentElement.classList.add('is-revealing');
     el.classList.add('is-revealing');
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     setTimeout(() => {
       el.classList.add('done');
       el.setAttribute('aria-hidden', 'true');
       document.documentElement.classList.remove('is-loading', 'is-revealing');
       revealResolve();
     }, reduce ? 400 : REVEAL_MS);
+  }
+
+  // The big logo shrinks and slides into the nav bar's logo. Both are the same
+  // artwork, so when the loader goes the nav logo takes over in the same spot.
+  //
+  // The logo rides the top panel: every frame it moves up exactly as far as the
+  // panel has, so it always stays on the dark panel and never pokes out over the
+  // site. Once it reaches the nav bar's height it stops there, and its sideways
+  // slide and shrink are finished at that same moment.
+  function flyLogoToNav() {
+    const logo = el.querySelector('.loader__logo');
+    const panel = el.querySelector('.loader__panel--top');
+    const target = document.querySelector('.nav__logo img');
+    if (!logo || !panel || !target) return;
+    const a = logo.getBoundingClientRect();
+    const b = target.getBoundingClientRect();
+    if (!a.width || !b.width) return;                // nav logo hidden: keep the old lift-and-fade
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+    const dy = b.top + b.height / 2 - (a.top + a.height / 2);   // negative: upward
+    const endScale = b.width / a.width;
+    const panelStart = panel.getBoundingClientRect().bottom;
+
+    logo.classList.add('is-flying');
+    const step = () => {
+      const lifted = panelStart - panel.getBoundingClientRect().bottom;  // how far the panel edge has moved up
+      const t = dy < 0 ? Math.min(1, lifted / -dy) : 1;                  // 0 → 1 as the logo reaches nav height
+      const s = 1 + (endScale - 1) * t;
+      logo.style.transform = `translateX(-50%) translate(${(dx * t).toFixed(2)}px, ${(dy * t).toFixed(2)}px) scale(${s.toFixed(4)})`;
+      if (!el.classList.contains('done')) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 
   return {

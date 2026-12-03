@@ -6,11 +6,13 @@ import { createLoader, fetchWithProgress, trackVideo } from './loader.js';
    SETTINGS — the numbers you are most likely to tweak
    ===================================================================== */
 
-// Text that appears while scrolling. `from` / `to` are scroll progress (0–1).
+// Text that appears while scrolling (Figma node 2366:122). `from` / `to` are scroll
+// progress (0–1). `width` is the text box width from Figma, in px at 1920 wide;
+// it controls where the headline wraps and scales with the screen.
 const CAPTIONS = [
-  { from: 0.00, to: 0.20, text: 'Above the clouds', sub: 'Placeholder line one' },
-  { from: 0.26, to: 0.50, text: 'Coming down through the sky', sub: 'Placeholder line two' },
-  { from: 0.56, to: 0.80, text: 'The city comes into view', sub: 'Placeholder line three' },
+  { from: 0.00, to: 0.20, width: 628, text: "India's gig economy is booming", sub: 'And it all runs on two wheels.' },
+  { from: 0.26, to: 0.50, width: 914, text: 'Meet the riders who keep India moving', sub: 'Millions of them, on every road, in every weather.' },
+  { from: 0.56, to: 0.80, width: 914, text: 'But the engine behind it is broken', sub: 'Petrol bikes. Rising fuel costs. Breakdowns mid-delivery.' },
 ];
 
 const HERO_SCROLL_VH = 110;     // scrolling it takes to slide the hero away
@@ -33,7 +35,7 @@ const SHADOW_END = 0.5;         // …and once you have landed
 const SHADOW_SPEED = 0.05;      // how fast the shadows slide sideways
 const SHADOW_TILING = 2.4;
 
-const TILT = 0.035;             // camera tilt (radians) from mouse / phone tilt
+const TILT = 0.035;             // camera tilt (radians) from phone tilt
 
 // Exploring the map once you have landed
 const MAP_NAV = {
@@ -625,7 +627,7 @@ class ScrollManager {
 }
 
 /* =====================================================================
-   CAMERA RIG — slight tilt from the mouse (desktop) or the phone's gyro
+   CAMERA RIG — slight tilt from the phone's gyro (the mouse no longer moves it)
    ===================================================================== */
 class CameraRig {
   constructor(camera) {
@@ -636,11 +638,7 @@ class CameraRig {
     this.y = 0;
     this.strength = 1;     // the map turns this down when zoomed all the way out
 
-    window.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'touch') return;
-      this.inputX = (e.clientX / window.innerWidth) * 2 - 1;
-      this.inputY = (e.clientY / window.innerHeight) * 2 - 1;
-    });
+    // (no mouse tilt: the clouds and map stay still under the cursor)
 
     // Android gives tilt data straight away; iOS needs a permission tap first.
     let betaRef = null, gammaRef = null;
@@ -682,6 +680,7 @@ class Captions {
       const el = document.createElement('p');
       el.className = 'caption';
       el.textContent = item.text;
+      if (item.width) el.style.setProperty('--caption-w', (item.width / 64).toFixed(3) + 'em');   // 64px headline
       if (item.sub) {
         const sub = document.createElement('small');
         sub.textContent = item.sub;
