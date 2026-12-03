@@ -32,4 +32,4 @@ The main numbers live at the top of `main.js` under **SETTINGS**: captions, scro
 
 ## Fonts
 
-Basement Grotesque and VT323 are in `assets/fonts/`. Stratum2 is not included; add `Stratum2-Bold.woff2` to `assets/fonts/` so visitors who don't have it installed see the right font.
+Basement Grotesque and VT323 are in `assets/fonts/`. Stratum2 loads from Adobe Fonts (kit `pco2skk`, linked in `index.html`) and is used in CSS as `stratum-2-web`. The kit only serves the font to domains allowed in its Adobe Fonts project settings, so add the live site's domain there before launch.

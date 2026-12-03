@@ -6,6 +6,9 @@
   <title>Baaz — Building Mobility Infrastructure</title>
   <link rel="preload" href="assets/loader/baaz-logo.svg" as="image">
   <link rel="preload" href="assets/hero/hero-poster.jpg" as="image">
+  <!-- Stratum2 from Adobe Fonts (kit pco2skk), used as "stratum-2-web" -->
+  <link rel="preconnect" href="https://use.typekit.net" crossorigin>
+  <link rel="stylesheet" href="https://use.typekit.net/pco2skk.css">
   <link rel="stylesheet" href="style.css">
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
@@ -29,12 +32,20 @@
       <h1 class="hero__title">MOBILITY INFRASTRUCTURE THAT NEVER STOPS</h1>
     </div>
 
+    <!-- Key numbers (Figma node 2365:63) -->
     <div class="hero__content">
-      <p class="hero__lede">Electric scooters, 60-second battery swaps and on-road servicing for India's delivery riders. One weekly plan.</p>
-      <div class="hero__actions">
-        <a class="btn btn--primary" href="#how-it-works">See how Baaz works</a>
-        <a class="btn btn--secondary" href="#partner">Partner with us</a>
+      <div class="hero__stats">
+        <p class="hero__stat">
+          <span class="hero__stat-label">Battery Swap in</span>
+          <strong class="hero__stat-value">50 secs</strong>
+        </p>
+        <span class="hero__divider" aria-hidden="true"></span>
+        <p class="hero__stat">
+          <span class="hero__stat-label">Travel Range</span>
+          <strong class="hero__stat-value">75 KMs</strong>
+        </p>
       </div>
+      <p class="hero__tagline">Built for scale. Regular LPF Cells.</p>
     </div>
   </section>
 
@@ -61,6 +72,19 @@
   </div>
 
   <div id="progress"><b></b></div>
+
+  <!-- Map zoom controls: appear once you have landed on the map -->
+  <div id="map-controls" role="group" aria-label="Map zoom" inert>
+    <button type="button" data-zoom="in" aria-label="Zoom in" title="Zoom in (+)">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
+    </button>
+    <button type="button" data-zoom="out" aria-label="Zoom out" title="Zoom out (−)">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg>
+    </button>
+    <button type="button" data-zoom="reset" aria-label="Reset map view" title="Reset view (0)">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M13.5 10v3.5H10M2.5 2.5l4 4M13.5 13.5l-4-4"/></svg>
+    </button>
+  </div>
 
   <!-- ===== Intro loader (Figma node 2361:11). The bar fills as the site downloads,
        then splits open onto the page. Logic in loader.js. ===== -->

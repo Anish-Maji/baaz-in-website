@@ -35,6 +35,15 @@ const SHADOW_TILING = 2.4;
 
 const TILT = 0.035;             // camera tilt (radians) from mouse / phone tilt
 
+// Exploring the map once you have landed
+const MAP_NAV = {
+  landedAt: 0.985,      // scroll progress after which the map can be zoomed and dragged
+  maxZoom: 4,           // how far in you can zoom (1 = the landed view)
+  buttonStep: 1.6,      // zoom change per +/− click
+  wheelSpeed: 0.01,     // pinch / ctrl+wheel sensitivity
+  ease: 12,             // how quickly zoom and pan catch up (higher = snappier)
+};
+
 /* ---------- cloud atlas: where each cloud sits in the 2048 grid ---------- */
 const ATLAS = 2048;
 const rect = (x, y, w, h) => ({
@@ -432,21 +441,94 @@ class CityMap {
     this.group.position.set(0, 0, MAP_Z);
     this.group.add(this.mesh);
     this.reveal = 0;
+
+    // user zoom / pan on top of the scroll-driven zoom
+    this.zoom = 1;
+    this.zoomTarget = 1;
+    this.pan = new THREE.Vector2();
+    this.panTarget = new THREE.Vector2();
+    this.baseScale = 1;
   }
 
   // size the plane so the image always covers the screen
   resize(camera) {
     const halfH = Math.tan((camera.fov * Math.PI) / 360) * Math.abs(MAP_Z);
     const halfW = halfH * camera.aspect;
+    this.halfW = halfW;
+    this.halfH = halfH;
+    // the nav bar covers the top of the screen: when exploring, the map only needs
+    // to fill the area below it (so fully zoomed out, its top edge meets the nav)
+    const navPx = document.querySelector('.nav')?.offsetHeight || 0;
+    const navWorld = navPx * ((halfH * 2) / window.innerHeight);
+    this.viewHalfH = halfH - navWorld / 2;
+    this.viewCenterY = -navWorld / 2;
     let w, h;
     if (this.aspect > camera.aspect) { h = halfH * 2; w = h * this.aspect; }
     else { w = halfW * 2; h = w / this.aspect; }
     this.mesh.scale.set(w * MAP_OVERSCAN, h * MAP_OVERSCAN, 1);
+    this.clampPan();
+  }
+
+  // furthest zoom-out: the whole height of the image fits the screen
+  // (or the whole width, on screens wider than the image)
+  get minZoom() {
+    const fitX = this.halfW / ((this.mesh.scale.x / 2) * this.baseScale);
+    const fitY = this.viewHalfH / ((this.mesh.scale.y / 2) * this.baseScale);
+    return Math.min(1, Math.max(fitX, fitY));
+  }
+
+  // the mouse tilt fades out as you zoom out, so the image edge never peeks in
+  tiltFactor(zoom = this.zoom) {
+    const min = this.minZoom;
+    return min >= 1 ? 1 : clamp((zoom - min) / (1 - min), 0, 1);
+  }
+
+  // keep the map edge from ever coming into view
+  clampPan() {
+    const s = this.baseScale * this.zoomTarget;
+    const margin = Math.abs(MAP_Z) * TILT * 1.2 * this.tiltFactor(this.zoomTarget);   // room for the mouse tilt
+    const maxX = Math.max(0, (this.mesh.scale.x / 2) * s - this.halfW - margin);
+    const maxY = Math.max(0, (this.mesh.scale.y / 2) * s - this.viewHalfH - margin);
+    const cy = this.viewCenterY;
+    this.panTarget.x = clamp(this.panTarget.x, -maxX, maxX);
+    this.panTarget.y = clamp(this.panTarget.y, cy - maxY, cy + maxY);
+  }
+
+  // zoom toward a point on screen (ndc: -1…1), keeping that point under the cursor
+  zoomAt(newZoom, ndcX = 0, ndcY = 0) {
+    newZoom = clamp(newZoom, this.minZoom, MAP_NAV.maxZoom);
+    const ratio = newZoom / this.zoomTarget;
+    const wx = ndcX * this.halfW;
+    const wy = ndcY * this.halfH;
+    this.panTarget.x = wx - (wx - this.panTarget.x) * ratio;
+    this.panTarget.y = wy - (wy - this.panTarget.y) * ratio;
+    this.zoomTarget = newZoom;
+    this.clampPan();
+  }
+
+  // drag by a number of screen pixels
+  panBy(dxPx, dyPx) {
+    const perPx = (this.halfH * 2) / window.innerHeight;
+    this.panTarget.x += dxPx * perPx;
+    this.panTarget.y -= dyPx * perPx;
+    this.clampPan();
+    this.pan.copy(this.panTarget);                       // follow the finger exactly
+  }
+
+  resetView() {
+    this.zoomTarget = 1;
+    this.panTarget.set(0, 0);
   }
 
   update(dt, progress) {
     const e = smooth(clamp(progress, 0, 1));
-    this.group.scale.setScalar(lerp(1, MAP_ZOOM_END, e));
+    this.baseScale = lerp(1, MAP_ZOOM_END, e);
+
+    const k = 1 - Math.exp(-MAP_NAV.ease * dt);
+    this.zoom = lerp(this.zoom, this.zoomTarget, k);
+    this.pan.lerp(this.panTarget, k);
+    this.group.scale.setScalar(this.baseScale * this.zoom);
+    this.group.position.set(this.pan.x, this.pan.y, MAP_Z);
 
     this.reveal = Math.min(1, this.reveal + dt / 3.5);          // slow fade-in on load
     this.uniforms.uOpacity.value = smooth(this.reveal);
@@ -469,10 +551,12 @@ class ScrollManager {
     this.target = 0;
     this.progress = 0;
     this.smoothSpeed = -Math.log(1 - 0.075) * 60;   // same feel at 60Hz and 120Hz
+    this.intercept = null;                           // MapNav: takes wheel / touch input on the landed map
     this.resize();
 
     window.addEventListener('wheel', (e) => {
       e.preventDefault();
+      if (this.intercept?.wheel(e)) return;
       let d = e.deltaY;
       if (e.deltaMode === 1) d *= 33;                 // lines → pixels
       else if (e.deltaMode === 2) d *= window.innerHeight;
@@ -484,12 +568,14 @@ class ScrollManager {
     window.addEventListener('touchmove', (e) => {
       e.preventDefault();
       const y = e.touches[0].clientY;
+      if (this.intercept?.touchmove(e)) { lastY = y; return; }
       if (lastY !== null) this.add(clamp((lastY - y) * 2.6, -500, 500));   // fingers move less than wheels
       lastY = y;
     }, { passive: false });
     window.addEventListener('touchend', () => { lastY = null; }, { passive: true });
 
     window.addEventListener('keydown', (e) => {
+      if (this.intercept?.keydown(e)) return;
       const step = window.innerHeight * 0.35;
       if (['ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); this.add(step); }
       else if (['ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); this.add(-step); }
@@ -548,6 +634,7 @@ class CameraRig {
     this.inputY = 0;
     this.x = 0;
     this.y = 0;
+    this.strength = 1;     // the map turns this down when zoomed all the way out
 
     window.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'touch') return;
@@ -581,7 +668,8 @@ class CameraRig {
     const k = 1 - Math.exp(-3 * dt);
     this.x = lerp(this.x, this.inputX, k);
     this.y = lerp(this.y, this.inputY, k);
-    this.camera.rotation.set(-this.y * TILT, -this.x * TILT, 0);
+    const tilt = TILT * this.strength;
+    this.camera.rotation.set(-this.y * tilt, -this.x * tilt, 0);
   }
 }
 
@@ -617,6 +705,162 @@ class Captions {
       c.el.style.opacity = smooth(clamp(o, 0, 1)).toFixed(3);
       c.el.style.transform = `scale(${s.toFixed(4)})`;
     }
+  }
+}
+
+/* =====================================================================
+   MAP NAVIGATION — zoom and drag the map once you have landed
+   - mouse: drag to pan, double-click to zoom in, +/− buttons
+   - trackpad: pinch to zoom; two-finger swipe pans while zoomed in
+   - mouse wheel: pans while zoomed in; at the landed view it scrolls the page as before
+   - touch: pinch to zoom, one finger pans while zoomed in
+   - keys: + / − / 0, arrows pan while zoomed in
+   ===================================================================== */
+class MapNav {
+  constructor(map, scroll, canvas, controls) {
+    this.map = map;
+    this.scroll = scroll;
+    this.canvas = canvas;
+    this.controls = controls;
+    this.landed = false;
+    this.drag = null;
+    this.pinch = null;
+    this.lastTouch = null;
+    scroll.intercept = this;
+
+    this.btnIn = controls.querySelector('[data-zoom="in"]');
+    this.btnOut = controls.querySelector('[data-zoom="out"]');
+    this.btnReset = controls.querySelector('[data-zoom="reset"]');
+    this.btnIn.addEventListener('click', () => map.zoomAt(map.zoomTarget * MAP_NAV.buttonStep));
+    this.btnOut.addEventListener('click', () => map.zoomAt(map.zoomTarget / MAP_NAV.buttonStep));
+    this.btnReset.addEventListener('click', () => map.resetView());
+
+    // mouse / pen drag
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!this.landed || e.pointerType === 'touch' || e.button !== 0) return;
+      this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      canvas.setPointerCapture(e.pointerId);
+      document.body.classList.add('is-dragging-map');
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!this.drag || e.pointerId !== this.drag.id) return;
+      map.panBy(e.clientX - this.drag.x, e.clientY - this.drag.y);
+      this.drag.x = e.clientX;
+      this.drag.y = e.clientY;
+    });
+    const endDrag = (e) => {
+      if (!this.drag || e.pointerId !== this.drag.id) return;
+      this.drag = null;
+      document.body.classList.remove('is-dragging-map');
+    };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+
+    canvas.addEventListener('dblclick', (e) => {
+      if (!this.landed) return;
+      const [x, y] = this.ndc(e.clientX, e.clientY);
+      map.zoomAt(map.zoomTarget * 2, x, y);
+    });
+
+    // touch: remember where fingers start so pinches and pans don't jump
+    const resetTouch = (e) => {
+      this.lastTouch = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+      this.pinch = e.touches.length >= 2 ? this.pinchInfo(e.touches) : null;
+      if (this.pinch) this.pinch.startZoom = map.zoomTarget;
+    };
+    window.addEventListener('touchstart', resetTouch, { passive: true });
+    window.addEventListener('touchend', resetTouch, { passive: true });
+  }
+
+  ndc(clientX, clientY) {
+    return [(clientX / window.innerWidth) * 2 - 1, 1 - (clientY / window.innerHeight) * 2];
+  }
+
+  pinchInfo(touches) {
+    const [a, b] = touches;
+    return {
+      dist: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1,
+      x: (a.clientX + b.clientX) / 2,
+      y: (a.clientY + b.clientY) / 2,
+    };
+  }
+
+  get zoomedIn() { return this.map.zoomTarget > 1.01; }
+
+  // return true when the map used the input (so the page doesn't scroll)
+  wheel(e) {
+    if (!this.landed) return false;
+    let dx = e.deltaX, dy = e.deltaY;
+    if (e.deltaMode === 1) { dx *= 33; dy *= 33; }
+    if (e.ctrlKey || e.metaKey) {                        // trackpad pinch arrives as ctrl+wheel
+      const [x, y] = this.ndc(e.clientX, e.clientY);
+      this.map.zoomAt(this.map.zoomTarget * Math.exp(-dy * MAP_NAV.wheelSpeed), x, y);
+      return true;
+    }
+    if (this.zoomedIn) {
+      this.map.panBy(-dx, -dy);
+      return true;
+    }
+    return false;
+  }
+
+  touchmove(e) {
+    if (!this.landed) return false;
+    if (e.touches.length >= 2) {
+      const now = this.pinchInfo(e.touches);
+      if (!this.pinch) { this.pinch = { ...now, startZoom: this.map.zoomTarget }; return true; }
+      this.map.panBy(now.x - this.pinch.x, now.y - this.pinch.y);
+      const [x, y] = this.ndc(now.x, now.y);
+      this.map.zoomAt(this.pinch.startZoom * (now.dist / this.pinch.dist), x, y);
+      this.pinch.x = now.x;
+      this.pinch.y = now.y;
+      return true;
+    }
+    if (this.zoomedIn) {
+      const t = e.touches[0];
+      if (this.lastTouch) this.map.panBy(t.clientX - this.lastTouch.x, t.clientY - this.lastTouch.y);
+      this.lastTouch = { x: t.clientX, y: t.clientY };
+      return true;
+    }
+    return false;
+  }
+
+  keydown(e) {
+    if (!this.landed || e.target.closest?.('input, textarea')) return false;
+    const m = this.map;
+    if (e.key === '+' || e.key === '=') m.zoomAt(m.zoomTarget * MAP_NAV.buttonStep);
+    else if (e.key === '-' || e.key === '_') m.zoomAt(m.zoomTarget / MAP_NAV.buttonStep);
+    else if (e.key === '0') m.resetView();
+    else if (this.zoomedIn && e.key.startsWith('Arrow')) {
+      const step = 120;
+      const d = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
+      m.panTarget.x += d[0] * (m.halfH * 2) / window.innerHeight;
+      m.panTarget.y -= d[1] * (m.halfH * 2) / window.innerHeight;
+      m.clampPan();
+    } else return false;
+    e.preventDefault();
+    return true;
+  }
+
+  update(progress) {
+    const landed = progress >= MAP_NAV.landedAt;
+    if (landed !== this.landed) {
+      this.landed = landed;
+      this.controls.classList.toggle('is-visible', landed);
+      this.controls.inert = !landed;
+      document.body.classList.toggle('map-explore', landed);
+      if (!landed) {
+        this.drag = null;
+        document.body.classList.remove('is-dragging-map');
+      }
+    }
+    // heading back up into the clouds: ease the map back to its normal view
+    if (!landed) this.map.resetView();
+
+    const z = this.map.zoomTarget;
+    this.btnIn.disabled = z >= MAP_NAV.maxZoom - 0.001;
+    this.btnOut.disabled = z <= this.map.minZoom + 0.001;
+    this.btnReset.disabled = Math.abs(z - 1) < 0.001 && this.map.panTarget.lengthSq() < 0.0001;
   }
 }
 
@@ -709,6 +953,7 @@ const captions = new Captions(document.getElementById('captions'), CAPTIONS);
 
 let clouds = null;
 let cityMap = null;
+let mapNav = null;
 
 function loadTextures() {
   const ktx2 = new KTX2Loader().setTranscoderPath('./vendor/basis/').detectSupport(renderer);
@@ -753,7 +998,9 @@ function frame(now) {
   scroll.update(dt);
   const p = scroll.progress;
 
+  rig.strength = cityMap.tiltFactor();
   rig.update(dt);
+  mapNav.update(p);
   cityMap.update(dt, p);
   clouds.update(dt, p);
   captions.update(p);
@@ -776,6 +1023,7 @@ loadTextures()
     cityMap = new CityMap(mapTex, cloudsTex);
     cityMap.resize(camera);
     scene.add(cityMap.group);
+    mapNav = new MapNav(cityMap, scroll, canvas, document.getElementById('map-controls'));
 
     // flying clouds use a smoothed, mipmapped copy; map shadows keep the original
     clouds = new CloudLayer(softenAtlas(renderer, cloudsTex), CLOUD_SPRITES, camera.fov, camera.aspect);

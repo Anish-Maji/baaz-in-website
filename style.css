@@ -11,14 +11,7 @@
   font-weight: 400;
   font-display: swap;
 }
-/* Stratum2 is not in the project yet. Drop Stratum2-Bold.woff2 into assets/fonts
-   and this rule picks it up; until then the stack falls back to Bahnschrift. */
-@font-face {
-  font-family: "Stratum2";
-  src: local("Stratum2 Bold"), local("Stratum2-Bold"), url("assets/fonts/Stratum2-Bold.woff2") format("woff2");
-  font-weight: 700;
-  font-display: swap;
-}
+/* Stratum2 comes from Adobe Fonts as "stratum-2-web" (kit linked in index.html) */
 
 :root {
   --sky: #cfe6f8;
@@ -36,7 +29,7 @@
   --nav-h: 72px;
 
   --font-display: "Basement Grotesque", "Arial Black", sans-serif;
-  --font-body: "Stratum2", "Bahnschrift", "DIN Alternate", "Segoe UI", sans-serif;
+  --font-body: "stratum-2-web", "Bahnschrift", "DIN Alternate", "Segoe UI", sans-serif;
   --font-mono: "VT323", "Consolas", monospace;
 }
 
@@ -153,6 +146,60 @@ html, body {
   transform: scaleY(0);
 }
 
+/* ---------- map zoom controls ---------- */
+#map-controls {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(13, 13, 13, 0.25);
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+#map-controls.is-visible {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+#map-controls button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: var(--nav-bg);
+  color: var(--white);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+#map-controls button:hover:not(:disabled) { background: var(--orange-500); }
+#map-controls button:focus-visible { outline: 2px solid var(--orange-500); outline-offset: -2px; }
+#map-controls button:disabled { color: rgba(255, 255, 255, 0.3); cursor: default; }
+
+#map-controls svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: square;
+}
+
+body.map-explore #scene { cursor: grab; }
+body.is-dragging-map #scene { cursor: grabbing; }
+
 /* =====================================================================
    LOADER (Figma node 2361:11)
    Two dark panels with the white bar between them. --p (0 → 1) is the load
@@ -251,21 +298,21 @@ html, body {
 
 /* the hero settles in as the panels open */
 .is-loading .hero__video { transform: scale(1.12); }
-.is-loading .hero__lede,
-.is-loading .hero__actions { opacity: 0; transform: translateY(16px); }
+.is-loading .hero__stats,
+.is-loading .hero__tagline { opacity: 0; transform: translateY(16px); }
 
 .hero__video {
   transition: transform 1.3s cubic-bezier(0.22, 1, 0.36, 1) 0.22s;
 }
-.hero__lede,
-.hero__actions {
+.hero__stats,
+.hero__tagline {
   transition: opacity 0.7s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.is-revealing .hero__lede    { transition-delay: 0.7s; }
-.is-revealing .hero__actions { transition-delay: 0.8s; }
+.is-revealing .hero__stats   { transition-delay: 0.7s; }
+.is-revealing .hero__tagline { transition-delay: 0.8s; }
 .is-revealing .hero__video   { transform: none; }
-.is-revealing .hero__lede,
-.is-revealing .hero__actions { opacity: 1; transform: none; }
+.is-revealing .hero__stats,
+.is-revealing .hero__tagline { opacity: 1; transform: none; }
 
 /* =====================================================================
    NAV
@@ -339,7 +386,7 @@ html, body {
 /* =====================================================================
    HERO
    Full-size looping video (the headline is inside the video), with the
-   copy and buttons on top.
+   key numbers along the bottom.
    ===================================================================== */
 .hero {
   position: fixed;
@@ -415,60 +462,66 @@ html, body {
   transform: skewX(-8deg) scaleY(0.99);
 }
 
+/* Key numbers at the bottom (Figma node 2365:63) */
 .hero__content {
   position: absolute;
   left: 50%;
-  bottom: 5vh;
+  bottom: 44px;
   transform: translateX(-50%);
-  width: min(481px, calc(100% - 32px));
+  width: max-content;
+  max-width: calc(100% - 32px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 20px;
-}
-
-.hero__lede {
-  margin: 0;
-  font-family: var(--font-body);
-  font-weight: 700;
-  font-size: 20px;
-  line-height: 22px;
-  text-align: center;
+  gap: 11px;
   color: var(--white);
-  text-shadow: 0 4px 4px rgba(0, 0, 0, 0.56);
-}
-
-.hero__actions {
-  display: flex;
-  align-items: center;
-  min-height: 40px;
-  gap: 10px;
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px;
-  border-radius: 2px;
   font-family: var(--font-body);
-  font-weight: 700;
-  font-size: 14px;
-  line-height: 16px;
-  letter-spacing: 0.14px;
   text-align: center;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background-color 0.2s ease, transform 0.2s ease;
 }
-.btn:active { transform: translateY(1px); }
-.btn:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 
-.btn--primary { background: var(--orange-500); color: var(--white); }
-.btn--primary:hover { background: #e85a00; }
+.hero__stats {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
 
-.btn--secondary { background: var(--grey-50); color: var(--grey-950); }
-.btn--secondary:hover { background: #e2e2e2; }
+.hero__stat {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.hero__stat:first-child { width: 215px; }
+.hero__stat:last-child  { width: 198px; }
+
+/* Web Type / Primary / Body / B1 Regular */
+.hero__stat-label,
+.hero__tagline {
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 26px;
+  letter-spacing: 0.24px;
+}
+
+/* Web Type / Primary / H1 Bold, slanted like the headline */
+.hero__stat-value {
+  display: block;
+  font-weight: 700;
+  font-size: 42px;
+  line-height: 44px;
+  letter-spacing: -0.84px;
+  transform: skewX(-8deg) scaleY(0.99);
+}
+
+.hero__divider {
+  width: 1px;
+  background: #fbfbfb;          /* grey/50 in Figma */
+}
+
+.hero__tagline {
+  margin: 0;
+  white-space: nowrap;
+}
 
 @media (max-width: 900px) {
   .nav__menu { gap: 20px; }
@@ -477,6 +530,8 @@ html, body {
 
 @media (max-width: 768px) {
   #progress { right: 12px; height: 84px; }
+  #map-controls { right: 16px; bottom: 16px; }
+  #map-controls button { width: 44px; height: 44px; }
   #hint { bottom: 24px; }
 
   :root { --nav-h: 60px; }
@@ -484,7 +539,13 @@ html, body {
   .nav__menu { display: none; }      /* no room for the menu on phones */
 
   .hero__title { font-size: clamp(22px, 6.6vw, 44px); }
-  .hero__lede { font-size: 17px; line-height: 20px; }
+  /* the desktop stats are 438px wide, so shrink them to fit a phone */
+  .hero__content { bottom: 28px; gap: 8px; }
+  .hero__stat:first-child,
+  .hero__stat:last-child { width: auto; min-width: 128px; }
+  .hero__stat-label, .hero__tagline { font-size: 17px; line-height: 20px; letter-spacing: 0.17px; }
+  .hero__stat-value { font-size: 30px; line-height: 32px; letter-spacing: -0.6px; }
+  .hero__tagline { white-space: normal; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -495,6 +556,6 @@ html, body {
   .loader.is-revealing { opacity: 0; }
   .loader.is-revealing .loader__panel { transform: none; }
   .is-loading .hero__video,
-  .is-loading .hero__lede,
-  .is-loading .hero__actions { transform: none; }
+  .is-loading .hero__stats,
+  .is-loading .hero__tagline { transform: none; }
 }
