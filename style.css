@@ -27,6 +27,7 @@
   --nav-bg: #1a1a1a;
   --grey-900: #1a1a1a;
   --grey-600: #666666;
+  --grey-500: #696969;
   --white: #ffffff;
   --nav-h: 72px;
 
@@ -471,18 +472,18 @@ body.is-dragging-map #scene { cursor: grabbing; }
   transform: skewX(-8deg) scaleY(0.99);
 }
 
-/* Key numbers at the bottom (Figma node 2365:63) */
+/* Key numbers at the bottom (Figma node 2373:73) */
 .hero__content {
   position: absolute;
   left: 50%;
-  bottom: 44px;
+  bottom: 35px;
   transform: translateX(-50%);
-  width: max-content;
+  width: 492px;
   max-width: calc(100% - 32px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 11px;
+  gap: 22px;
   color: var(--white);
   font-family: var(--font-body);
   text-align: center;
@@ -491,7 +492,8 @@ body.is-dragging-map #scene { cursor: grabbing; }
 .hero__stats {
   display: flex;
   align-items: stretch;
-  gap: 12px;
+  gap: 22px;
+  width: 100%;
 }
 
 .hero__stat {
@@ -499,37 +501,50 @@ body.is-dragging-map #scene { cursor: grabbing; }
   display: flex;
   flex-direction: column;
   justify-content: center;
+  flex: 1 1 0;               /* both halves equal width, divider in the middle */
+  min-width: 0;
 }
-.hero__stat:first-child { width: 215px; }
-.hero__stat:last-child  { width: 198px; }
 
-/* Web Type / Primary / Body / B1 Regular */
+/* Web Type / Primary / Body / B2 Regular */
 .hero__stat-label,
 .hero__tagline {
   font-weight: 400;
-  font-size: 24px;
-  line-height: 26px;
-  letter-spacing: 0.24px;
+  font-size: 20px;
+  line-height: 22px;
+  letter-spacing: 0.2px;
 }
 
-/* Web Type / Primary / H1 Bold, slanted like the headline */
+/* Web Type / Primary / H2 Bold, slanted like the headline */
 .hero__stat-value {
   display: block;
   font-weight: 700;
-  font-size: 42px;
-  line-height: 44px;
-  letter-spacing: -0.84px;
+  font-size: 32px;
+  line-height: 34px;
+  letter-spacing: 0;
   transform: skewX(-8deg) scaleY(0.99);
 }
 
 .hero__divider {
   width: 1px;
-  background: #fbfbfb;          /* grey/50 in Figma */
+  flex: none;
+  background: var(--grey-500);
 }
 
 .hero__tagline {
   margin: 0;
   white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+/* small orange squares either side of the tagline */
+.hero__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--orange-500);
 }
 
 @media (max-width: 900px) {
@@ -548,13 +563,14 @@ body.is-dragging-map #scene { cursor: grabbing; }
   .nav__menu { display: none; }      /* no room for the menu on phones */
 
   .hero__title { font-size: clamp(22px, 6.6vw, 44px); }
-  /* the desktop stats are 438px wide, so shrink them to fit a phone */
-  .hero__content { bottom: 28px; gap: 8px; }
-  .hero__stat:first-child,
-  .hero__stat:last-child { width: auto; min-width: 128px; }
+  /* the desktop stats are 492px wide, so shrink them to fit a phone */
+  .hero__content { bottom: 28px; gap: 12px; width: calc(100% - 32px); }
+  .hero__stats { gap: 12px; }
+  .hero__tagline { gap: 10px; }
+  .hero__dot { width: 6px; height: 6px; }
   .hero__stat-label, .hero__tagline { font-size: 17px; line-height: 20px; letter-spacing: 0.17px; }
-  .hero__stat-value { font-size: 30px; line-height: 32px; letter-spacing: -0.6px; }
-  .hero__tagline { white-space: normal; }
+  .hero__stat-value { font-size: clamp(20px, 6.4vw, 30px); line-height: 1.07; letter-spacing: -0.02em; white-space: nowrap; }   /* keeps "Commercial Use" on one line */
+  .hero__tagline { white-space: normal; text-align: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
