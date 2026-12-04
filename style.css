@@ -67,8 +67,9 @@ html, body {
   padding: 0 24px;
 }
 
-/* Figma node 2366:122. Sizes are 64px / 32px at 1920 wide and scale with the
-   screen; the box width (--caption-w, set per caption in main.js) decides the wrap. */
+/* Figma node 2366:122. The heading is capped at 48px (from 1920 wide) and scales
+   with the screen; the box width (--caption-w, set per caption in main.js, in em)
+   scales with it, so the headings wrap where they do in Figma. */
 .caption {
   grid-area: 1 / 1;
   width: var(--caption-w, 14.28em);
@@ -77,27 +78,13 @@ html, body {
   text-align: center;
   font-family: var(--font-body);
   font-weight: 900;                         /* Stratum2 Black */
-  font-size: clamp(30px, 3.34vw, 64px);
+  font-size: clamp(30px, 2.5vw, 48px);      /* 48px from 1920 wide (Figma has 64px) */
   line-height: 1.0625;                      /* 68 / 64 */
   text-transform: uppercase;
   color: var(--grey-900);
   opacity: 0;
   will-change: opacity, transform;
   text-shadow: 0 2px 30px rgba(255, 255, 255, 0.85);   /* keeps it readable over the map */
-}
-
-/* Web Type / Primary / H2 Regular */
-.caption small {
-  display: block;
-  font-weight: 400;
-  font-size: 0.5em;                         /* 32px */
-  line-height: 1.0625;                      /* 34 / 32 */
-  text-transform: none;
-  color: var(--grey-600);
-}
-
-@media (max-width: 768px) {
-  .caption small { font-size: max(17px, 0.5em); }
 }
 
 /* ---------- scroll hint ---------- */

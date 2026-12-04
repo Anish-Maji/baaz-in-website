@@ -10,9 +10,9 @@ import { createLoader, fetchWithProgress, trackVideo } from './loader.js';
 // progress (0–1). `width` is the text box width from Figma, in px at 1920 wide;
 // it controls where the headline wraps and scales with the screen.
 const CAPTIONS = [
-  { from: 0.00, to: 0.20, width: 628, text: "India's gig economy is booming", sub: 'And it all runs on two wheels.' },
-  { from: 0.26, to: 0.50, width: 914, text: 'Meet the riders who keep India moving', sub: 'Millions of them, on every road, in every weather.' },
-  { from: 0.56, to: 0.80, width: 914, text: 'But the engine behind it is broken', sub: 'Petrol bikes. Rising fuel costs. Breakdowns mid-delivery.' },
+  { from: 0.00, to: 0.20, width: 628, text: "India's gig economy is booming" },
+  { from: 0.26, to: 0.50, width: 914, text: 'Meet the riders who keep India moving' },
+  { from: 0.56, to: 0.80, width: 914, text: 'But the engine behind it is broken' },
 ];
 
 const HERO_SCROLL_VH = 110;     // scrolling it takes to slide the hero away
