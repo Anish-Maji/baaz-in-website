@@ -10,14 +10,8 @@
   <link rel="preconnect" href="https://use.typekit.net" crossorigin>
   <link rel="stylesheet" href="https://use.typekit.net/pco2skk.css">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="ecosystem/ecosystem.css">
   <script type="importmap">
-    {
-      "imports": {
-        "three": "./vendor/three.module.min.js",
-        "three/examples/jsm/": "./vendor/jsm/"
-      }
-    }
+    { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
 </head>
 <body>
@@ -78,12 +72,6 @@
   </div>
 
   <div id="progress"><b></b></div>
-
-  <!-- ===== Ecosystem: 3D stage with the scooter, swap station, battery and Hawkeye.
-       Slides up over the map when you keep scrolling. Code in ecosystem/. ===== -->
-  <section id="ecosystem" class="ecosystem" aria-label="Baaz ecosystem" inert>
-    <div class="baaz-stage" id="baaz-stage"></div>
-  </section>
 
   <!-- Map zoom controls: appear once you have landed on the map -->
   <div id="map-controls" role="group" aria-label="Map zoom" inert>

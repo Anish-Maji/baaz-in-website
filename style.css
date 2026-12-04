@@ -145,22 +145,6 @@ html, body {
 }
 
 /* ---------- map zoom controls ---------- */
-/* Ecosystem section: sits under the nav and slides up over the map (main.js sets --eco, 0 → 1) */
-.ecosystem {
-  position: fixed;
-  top: var(--nav-h);
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 18;               /* over the map, captions and map controls; under the nav and loader */
-  transform: translateY(calc((1 - var(--eco, 0)) * 100%));
-  visibility: hidden;
-}
-.ecosystem.is-shown { visibility: visible; }
-/* fully in place: no transform, so the stage's fixed-position cursor badge lines up with the pointer */
-.ecosystem.is-settled { transform: none; }
-.ecosystem .baaz-stage { min-height: 0; }
-
 #map-controls {
   position: fixed;
   right: 24px;

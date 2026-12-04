@@ -1,7 +1,6 @@
 import * as THREE from 'three';
-import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { KTX2Loader } from './vendor/loaders/KTX2Loader.js';
 import { createLoader, fetchWithProgress, trackVideo } from './loader.js';
-import { createBaazEcosystemStage } from './ecosystem/stage.js';
 
 /* =====================================================================
    SETTINGS — the numbers you are most likely to tweak
@@ -18,7 +17,6 @@ const CAPTIONS = [
 
 const HERO_SCROLL_VH = 110;     // scrolling it takes to slide the hero away
 const SCROLL_LENGTH_VH = 368;   // how much "scrolling" the cloud fly-through takes
-const ECO_SCROLL_VH = 100;      // scrolling it takes for the ecosystem section to slide up over the map
 const MOBILE_SCROLL_FACTOR = 0.7;
 const MOBILE_WIDTH = 768;
 
@@ -593,7 +591,7 @@ class ScrollManager {
     this.target = clamp(this.target + delta, 0, this.total);
   }
 
-  // Three stages: the hero, then the clouds down to the map, then the ecosystem section slides up.
+  // Two stages, like the original site: the hero first, then the clouds.
   resize() {
     // a hidden or minimised tab can report a ~0 height; ignore it so the position isn't lost
     if (window.innerHeight < 50 && this.total) return;
@@ -602,8 +600,7 @@ class ScrollManager {
     const unit = (window.innerHeight / 100) * (isMobile() ? MOBILE_SCROLL_FACTOR : 1);
     this.heroLength = HERO_SCROLL_VH * unit;
     this.cloudLength = SCROLL_LENGTH_VH * unit;
-    this.ecoLength = ECO_SCROLL_VH * unit;
-    this.total = this.heroLength + this.cloudLength + this.ecoLength;
+    this.total = this.heroLength + this.cloudLength;
     this.target = keep * this.total;
     this.pos = keepPos * this.total;
     this._split();
@@ -618,7 +615,6 @@ class ScrollManager {
   _split() {
     this.heroProgress = clamp(this.pos / this.heroLength, 0, 1);
     this.progress = clamp((this.pos - this.heroLength) / this.cloudLength, 0, 1);
-    this.ecoProgress = clamp((this.pos - this.heroLength - this.cloudLength) / this.ecoLength, 0, 1);
     this.overall = this.pos / this.total;
   }
 
@@ -845,8 +841,8 @@ class MapNav {
     return true;
   }
 
-  update(progress, covered = false) {
-    const landed = progress >= MAP_NAV.landedAt && !covered;   // not while the ecosystem section covers the map
+  update(progress) {
+    const landed = progress >= MAP_NAV.landedAt;
     if (landed !== this.landed) {
       this.landed = landed;
       this.controls.classList.toggle('is-visible', landed);
@@ -858,7 +854,7 @@ class MapNav {
       }
     }
     // heading back up into the clouds: ease the map back to its normal view
-    if (progress < MAP_NAV.landedAt) this.map.resetView();
+    if (!landed) this.map.resetView();
 
     const z = this.map.zoomTarget;
     this.btnIn.disabled = z >= MAP_NAV.maxZoom - 0.001;
@@ -992,31 +988,6 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 
-/* Ecosystem section (ecosystem/stage.js). It loads its models once the intro
-   loader has opened, so it never slows down the first screen, then slides up
-   over the map as you keep scrolling past it. */
-const ecoEl = document.getElementById('ecosystem');
-let ecoShown = null;
-let ecoStarted = false;
-function startEcosystem() {
-  if (ecoStarted) return;
-  ecoStarted = true;
-  createBaazEcosystemStage(document.getElementById('baaz-stage'), { demoMode: true })
-    .catch((err) => console.error('Ecosystem section failed to load', err));
-}
-function updateEcosystem(t) {
-  ecoEl.style.setProperty('--eco', t.toFixed(4));
-  const shown = t > 0;
-  if (shown !== ecoShown) {
-    ecoShown = shown;
-    ecoEl.classList.toggle('is-shown', shown);
-    if (shown) startEcosystem();        // in case someone scrolls here before it started loading
-  }
-  ecoEl.classList.toggle('is-settled', t >= 1);
-  ecoEl.inert = t < 1;
-}
-loader.revealed.then(() => setTimeout(startEcosystem, 300));
-
 let last = performance.now();
 let sceneDrawn = false;
 function frame(now) {
@@ -1028,8 +999,7 @@ function frame(now) {
 
   rig.strength = cityMap.tiltFactor();
   rig.update(dt);
-  mapNav.update(p, scroll.ecoProgress > 0);
-  updateEcosystem(scroll.ecoProgress);
+  mapNav.update(p);
   cityMap.update(dt, p);
   clouds.update(dt, p);
   captions.update(p);
@@ -1040,7 +1010,7 @@ function frame(now) {
 
   // While the hero fully covers the scene, don't draw clouds nobody can see.
   // The first frame is still drawn, so there's no hitch when scrolling starts.
-  if ((scroll.heroProgress > 0 && scroll.ecoProgress < 1) || !sceneDrawn) {
+  if (scroll.heroProgress > 0 || !sceneDrawn) {
     renderer.render(scene, camera);
     sceneDrawn = true;
   }
