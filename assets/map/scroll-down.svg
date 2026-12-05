@@ -1,0 +1,7 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="41" height="41" viewBox="0 0 41 41" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="scroll-down/nudge">
+<path id="bottom" d="M8 26L8.00033 19L21.0003 23L34.0003 19V26L21.0003 30L8 26Z" fill="#4D4D4D"/>
+<path id="middle" d="M8 18L8.00033 11L21.0003 15L34.0003 11V18L21.0003 22L8 18Z" fill="#4D4D4D"/>
+<path id="top" opacity="0" d="M15 3.23073L15.0002 0L21.0001 1.84613L27 0V3.23073L21.0001 5.07686L15 3.23073Z" fill="#4D4D4D"/>
+</g>
+</svg>

@@ -17,6 +17,8 @@ const CAPTIONS = [
 
 const HERO_SCROLL_VH = 110;     // scrolling it takes to slide the hero away
 const SCROLL_LENGTH_VH = 368;   // how much "scrolling" the cloud fly-through takes
+const LANDING_IN = 0.985;       // the 'gig economy' banner plays in once clouds have cleared (scroll progress)…
+const LANDING_OUT = 0.98;       // …and leaves as soon as a scroll heads back up past this, before the clouds return
 const MOBILE_SCROLL_FACTOR = 0.7;
 const MOBILE_WIDTH = 768;
 
@@ -615,6 +617,8 @@ class ScrollManager {
   _split() {
     this.heroProgress = clamp(this.pos / this.heroLength, 0, 1);
     this.progress = clamp((this.pos - this.heroLength) / this.cloudLength, 0, 1);
+    // where the scroll is heading: changes the instant you scroll, before the smoothed position catches up
+    this.targetProgress = clamp((this.target - this.heroLength) / this.cloudLength, 0, 1);
     this.overall = this.pos / this.total;
   }
 
@@ -870,6 +874,8 @@ const canvas = document.getElementById('scene');
 const loader = createLoader(document.getElementById('loader'));
 const hintEl = document.getElementById('hint');
 const progressEl = document.querySelector('#progress b');
+const landingEl = document.getElementById('landing');
+let landed = false;
 
 /* ---------- hero: slides up with a little depth between its layers ---------- */
 const hero = {
@@ -920,6 +926,38 @@ function updateHero(t) {
   hero.root.style.transform = `translate3d(0, ${(-e * (h + 2)).toFixed(1)}px, 0)`;
   hero.content.style.opacity = (1 - clamp(t / 0.35, 0, 1)).toFixed(3);
   hero.root.style.visibility = t >= 1 ? 'hidden' : 'visible';
+}
+
+/* ---------- nav: hides while you scroll down, comes back when you want it ---------- */
+// Shows again on: scrolling up, the mouse near the top of the window, or tabbing into it.
+// Always shown at the very top of the page.
+const NAV_REVEAL_ZONE = 90;   // px from the top of the window where the mouse brings the nav back
+const nav = {
+  el: document.querySelector('.nav'),
+  hidden: false,
+  lastTarget: 0,
+  pointerNear: false,
+};
+function setNavHidden(hidden) {
+  if (hidden === nav.hidden) return;
+  nav.hidden = hidden;
+  nav.el.classList.toggle('is-hidden', hidden);
+  document.documentElement.classList.toggle('nav-hidden', hidden);
+}
+window.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'touch') return;
+  nav.pointerNear = e.clientY < NAV_REVEAL_ZONE || nav.el.matches(':hover');
+  if (nav.pointerNear) setNavHidden(false);
+});
+document.documentElement.addEventListener('pointerleave', () => { nav.pointerNear = false; });
+
+function updateNav() {
+  const moved = scroll.target - nav.lastTarget;   // scroll input, not the smoothed position
+  nav.lastTarget = scroll.target;
+  // keyboard users tabbing into the menu (not mouse clicks, which leave focus behind)
+  const tabbedIn = !!nav.el.querySelector(':focus-visible');
+  if (scroll.target < 4 || moved < -1 || tabbedIn) return setNavHidden(false);
+  if (moved > 1 && !nav.pointerNear) setNavHidden(true);
 }
 
 // menu: show the orange brackets on the item that was clicked
@@ -1005,6 +1043,13 @@ function frame(now) {
   captions.update(p);
 
   updateHero(scroll.heroProgress);
+  // Map fully in view: show the banner. It leaves on the scroll input itself, not the smoothed
+  // position, so it is gone before the clouds drift back in (they're drawn in the 3D canvas, under the banner).
+  if (landed ? scroll.targetProgress < LANDING_OUT : p >= LANDING_IN && scroll.targetProgress >= LANDING_IN) {
+    landed = !landed;
+    landingEl.classList.toggle('is-landed', landed);
+  }
+  updateNav();
   hintEl.style.opacity = scroll.heroProgress < 1 || p > 0.02 ? 0 : 1;
   progressEl.style.transform = `scaleY(${scroll.overall.toFixed(4)})`;
 

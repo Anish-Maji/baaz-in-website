@@ -23,6 +23,7 @@
   --orange-600: #ff6301;
   --grey-50: #f2f2f2;
   --grey-400: #9a9a9a;
+  --grey-700: #4d4d4d;
   --grey-950: #0d0d0d;
   --nav-bg: #1a1a1a;
   --grey-900: #1a1a1a;
@@ -87,6 +88,119 @@ html, body {
   will-change: opacity, transform;
   text-shadow: 0 2px 30px rgba(255, 255, 255, 0.85);   /* keeps it readable over the map */
 }
+
+/* =====================================================================
+   MAP LANDING (Figma node 2363:40)
+   main.js adds .is-landed once the clouds have cleared.
+   ===================================================================== */
+.landing {
+  position: fixed;
+  inset: var(--nav-h) 0 0 0;
+  z-index: 5;
+  pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0s linear 0.15s,  /* stay visible while it fades out */
+              top 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* moves up with the nav, so there's no gap where the nav was */
+.nav-hidden .landing {
+  top: 0;
+  transition-duration: 0s, 0.35s;
+  transition-timing-function: linear, cubic-bezier(0.55, 0, 0.75, 0.2);
+}
+.landing.is-landed {
+  visibility: visible;
+  transition-delay: 0s, 0s;
+}
+
+/* the white band ("shield") behind the headline */
+.landing__band {
+  position: absolute;
+  inset: 0 0 auto 0;
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, #ffffff 35%, #ffffff 65%, rgba(255, 255, 255, 0) 100%);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.6s ease, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.landing__title {
+  margin: 0;
+  overflow: hidden;                /* the line rises up from behind this edge */
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 30px;
+  text-align: center;
+  color: #000000;
+}
+.landing__title em {
+  font-style: normal;
+  color: var(--orange-500);
+}
+.landing__title-line {
+  display: block;
+  transform: translateY(105%);
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* scroll-down nudge at the bottom, with a soft white glow behind it */
+.landing__nudge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  width: max-content;
+  margin: 0 auto;
+  bottom: 74px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transform: translateY(12px);
+  opacity: 0;
+  transition: opacity 0.6s ease, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.landing__glow {
+  position: absolute;
+  left: 50%;
+  top: -48.7px;                    /* Figma: ellipse box 20px above the nudge, plus its blur margin */
+  transform: translateX(-50%);
+  z-index: -1;
+}
+.landing__arrow { display: block; animation: nudge 1.6s ease-in-out infinite; }
+.landing__nudge-text {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  line-height: 22px;
+  letter-spacing: 0.2px;
+  color: var(--grey-700);
+  white-space: nowrap;
+}
+
+@keyframes nudge {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(4px); }
+}
+
+/* out: no movement, just a quick fade. The pieces snap back to their start
+   positions only once they are invisible, ready for the next entrance. */
+.landing:not(.is-landed) .landing__band,
+.landing:not(.is-landed) .landing__nudge {
+  transition: opacity 0.15s ease-out, transform 0s linear 0.15s;
+}
+.landing:not(.is-landed) .landing__title-line {
+  transition: transform 0s linear 0.15s;
+}
+/* in: band first, then the headline rises, then the nudge */
+.landing.is-landed .landing__band { opacity: 1; transform: none; }
+.landing.is-landed .landing__title-line { transform: none; transition-delay: 0.25s; }
+.landing.is-landed .landing__nudge { opacity: 1; transform: none; transition-delay: 0.5s; }
 
 /* ---------- scroll hint ---------- */
 #hint {
@@ -333,6 +447,13 @@ body.is-dragging-map #scene { cursor: grabbing; }
   height: var(--nav-h);
   background: var(--nav-bg);
   z-index: 20;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* slides up out of view while scrolling down (main.js, updateNav) */
+.nav.is-hidden {
+  transform: translateY(-100%);
+  transition-duration: 0.35s;
+  transition-timing-function: cubic-bezier(0.55, 0, 0.75, 0.2);
 }
 
 .nav__inner {
@@ -571,10 +692,19 @@ body.is-dragging-map #scene { cursor: grabbing; }
   .hero__stat-label, .hero__tagline { font-size: 17px; line-height: 20px; letter-spacing: 0.17px; }
   .hero__stat-value { font-size: clamp(20px, 6.4vw, 30px); line-height: 1.07; letter-spacing: -0.02em; white-space: nowrap; }   /* keeps "Commercial Use" on one line */
   .hero__tagline { white-space: normal; text-align: center; }
+  /* phones: the headline wraps, so widen the solid part of the band behind it */
+  .landing__band {
+    padding: 14px 16px;
+    background-image: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, #ffffff 12%, #ffffff 88%, rgba(255, 255, 255, 0) 100%);
+  }
+  .landing__title { font-size: 22px; line-height: 26px; }
+  .landing__nudge { bottom: 48px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   #hint i { animation: none; }
+  .landing__arrow { animation: none; }
+  .landing__band, .landing__title-line, .landing__nudge { transform: none !important; }
 
   /* loader just fades out, nothing slides or zooms */
   .loader { transition: opacity 0.4s ease; }

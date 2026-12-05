@@ -20,6 +20,19 @@
   <!-- Captions that appear while you fly through the clouds. Edit the list in main.js (CAPTIONS). -->
   <div id="captions" aria-live="polite"></div>
 
+  <!-- ===== Map landing (Figma node 2363:40). Plays in once the clouds have cleared
+       and the whole map is showing; plays back out if you scroll up. ===== -->
+  <section class="landing" id="landing" aria-label="India's gig economy">
+    <div class="landing__band">
+      <h2 class="landing__title"><span class="landing__title-line">INDIA’S <em>GIG ECONOMY</em> IS BOOMING</span></h2>
+    </div>
+    <div class="landing__nudge" aria-hidden="true">
+      <img class="landing__glow" src="assets/map/scroll-glow.svg" width="326" height="262" alt="">
+      <img class="landing__arrow" src="assets/map/scroll-down.svg" width="41" height="41" alt="">
+      <span class="landing__nudge-text">SCROLL DOWN</span>
+    </div>
+  </section>
+
   <!-- ===== Hero video. Slides away as you scroll into the clouds. ===== -->
   <section class="hero" id="hero" aria-label="Introduction">
     <video class="hero__video" src="assets/hero/hero.mp4" poster="assets/hero/hero-poster.jpg"
