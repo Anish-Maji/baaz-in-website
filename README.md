@@ -14,11 +14,28 @@ Then open http://localhost:5173. The page must be served — opening `index.html
 
 Live reload is built in: saving a `.css` file updates the page instantly, saving anything else reloads it.
 
+## Sections
+
+The site is built section by section from Figma. Each section has one name, used for its id or class in `index.html` and its heading in `style.css`. In the order a visitor sees them:
+
+| # | Section | In the code | Figma frame | What it is |
+| --- | --- | --- | --- | --- |
+| 1 | Loader | `#loader` | 2361:11 | Logo and white bar while the site loads, then the slit opening |
+| 2 | Nav | `.nav` | 2335:43 – 2335:55 | Top bar with logo and menu; hides while scrolling down |
+| 3 | Hero | `#hero` | 2335:31 (stats 2373:73) | Looping video with the key stats |
+| 4 | Clouds | `#scene` + `#captions` | 2366:122 (captions) | 3D fly-through down to the map, with captions |
+| 5 | Map landing | `#landing` | 2363:40 | "India's gig economy is booming" band and scroll-down nudge on the map |
+| 6 | Map controls | `#map-controls` | — | Zoom buttons once you land on the map |
+
+Small helpers: the scroll hint (`#hint`) and the progress rail (`#progress`).
+
+When adding a section, give it a short name (ideally its Figma frame name), use that name for its id or class and its CSS heading, and add a row here.
+
 ## Files
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | Page structure: nav, hero, cloud canvas |
+| `index.html` | Page structure: one block per section (see above) |
 | `style.css` | All styling, including the Figma design tokens |
 | `main.js` | Scroll system, hero slide-out, cloud layer, map |
 | `loader.js` | Intro loader: the bar follows real download progress, then splits open onto the site |
