@@ -29,6 +29,13 @@ The site is built section by section from Figma. Each section has one name, used
 
 Small helpers: the scroll hint (`#hint`) and the progress rail (`#progress`).
 
+**Smart Vehicle page** (`smart-vehicle.html`, styles in `smart-vehicle.css`), a normal scrolling page:
+
+| # | Section | In the code | Figma frame | What it is |
+| --- | --- | --- | --- | --- |
+| 1 | SV Intro | `.sv-intro` | 2382:93 | Full-width hero video (`assets/smart-vehicle/sv-hero.mp4`) with "India's first commercial 2W"; stays pinned while SV Gallery slides up over it |
+| 2 | SV Gallery | `.sv-gallery` | 2382:100 | Card with three thumbnails, main picture, description and three icon buttons |
+
 When adding a section, give it a short name (ideally its Figma frame name), use that name for its id or class and its CSS heading, and add a row here.
 
 ## Files
@@ -39,6 +46,9 @@ When adding a section, give it a short name (ideally its Figma frame name), use 
 | `style.css` | All styling, including the Figma design tokens |
 | `main.js` | Scroll system, hero slide-out, cloud layer, map |
 | `loader.js` | Intro loader: the bar follows real download progress, then splits open onto the site |
+| `nav-scramble.js` | Nav hover effect (letters scramble into orange symbols), shared by every page |
+| `text-fx.js` | Text effects shared by every page: words rising into view, and text decoding from orange symbols |
+| `smart-vehicle.html` / `.css` / `.js` | The Smart Vehicle page |
 | `serve.mjs` | Local server with live reload |
 | `assets/` | Hero video, logos, fonts, cloud atlas, map |
 | `vendor/` | three.js and the KTX2 / Basis decoder |

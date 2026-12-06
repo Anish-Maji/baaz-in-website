@@ -1,0 +1,319 @@
+/* =====================================================================
+   SMART VEHICLE PAGE (smart-vehicle.html)
+   Shares style.css (fonts, tokens, nav). Sections:
+     SV Intro    Figma node 2382:93
+     SV Gallery  Figma node 2382:100
+   ===================================================================== */
+
+/* the home page never scrolls (style.css); this page scrolls normally */
+html.page-doc,
+html.page-doc body {
+  height: auto;
+  overflow-x: hidden;
+  overflow-y: visible;
+  overscroll-behavior: auto;
+  touch-action: auto;
+}
+
+.sv-page {
+  --sv-grey-300: #b3b3b3;
+  --sv-grey-800: #222222;
+  --sv-btn-bg: #343434;            /* "grey/700" in this Figma frame */
+  margin: 0;
+  background: var(--grey-900);
+  color: var(--white);
+}
+
+/* the intro video runs up under the nav; the visible part below the nav matches Figma */
+.sv-page main { padding-top: 0; }
+
+/* ---------- SV Intro (2382:93) ----------
+   Pinned (sticky) while SV Gallery slides up over it. smart-vehicle.js sets
+   --cover (0 → 1) as the gallery covers it: the video settles back and darkens,
+   the title drifts up and fades. */
+.sv-intro {
+  --cover: 0;
+  position: sticky;
+  top: 0;
+  z-index: 0;
+  overflow: hidden;
+  height: max(632px, 100vh);
+  height: max(632px, 100svh);      /* 950px below the nav on a 1080p screen, like Figma */
+  padding-top: calc(var(--nav-h) + 40px);
+}
+
+.sv-intro__media {
+  position: absolute;
+  inset: 0;
+  transform: scale(calc(1 - var(--cover) * 0.08));
+  transform-origin: 50% 35%;
+  will-change: transform;
+}
+
+.sv-intro__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* a soft dark band at the top keeps the white title readable over bright frames,
+   and the whole picture dims as the gallery covers it */
+.sv-intro__shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgba(13, 13, 13, calc(var(--cover) * 0.75)), rgba(13, 13, 13, calc(var(--cover) * 0.75))),
+    linear-gradient(180deg, rgba(13, 13, 13, 0.55) 0%, rgba(13, 13, 13, 0) 28%);
+  pointer-events: none;
+}
+
+.sv-intro__heading {
+  position: relative;
+  opacity: calc(1 - var(--cover) * 1.6);
+  transform: translateY(calc(var(--cover) * -60px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0 16px;
+  text-align: center;
+}
+
+/* Web Type / Primary / H4 Bold, with orange squares either side */
+.sv-eyebrow {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 22px;
+  color: var(--sv-grey-300);
+  white-space: nowrap;
+}
+.sv-eyebrow__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--orange-500);
+}
+
+/* Web Type / Primary / H1 Bold */
+.sv-intro__title {
+  width: 1200px;
+  max-width: 100%;
+  margin: 0;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 42px;
+  line-height: 44px;
+  letter-spacing: -0.84px;
+  color: var(--white);
+}
+
+/* ---------- SV Gallery (2382:100) ----------
+   Scrolls up over the pinned intro, like a sheet. */
+.sv-gallery {
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 -30px 60px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 950px;               /* Figma frame height; the card sits in the middle */
+  padding: 80px 20px 100px;
+  background: var(--grey-900);
+}
+
+.sv-card {
+  width: 1200px;
+  max-width: 100%;
+  height: 700px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+  background: var(--sv-grey-800);
+  border-radius: 4px;
+}
+
+/* Web Type / Secondary / HS 1 */
+.sv-card__title,
+.sv-card__caption-text {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 32px;
+  line-height: 34px;
+  letter-spacing: 1.92px;
+  color: var(--white);
+}
+
+.sv-card__media {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  gap: 12px;
+}
+
+.sv-card__thumbs {
+  flex: none;
+  width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* picture slots: shown as dark striped panels until the images are added */
+.sv-card__thumb,
+.sv-card__main {
+  border-radius: 4px;
+  background-color: #2b2b2b;
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0 12px, transparent 12px 24px);
+  background-size: cover;
+  background-position: center;
+}
+.sv-card__thumb { flex: 1 1 0; }
+
+.sv-card__main {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* caption tab in the bottom-right corner, with the angled corner piece */
+.sv-card__caption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+}
+.sv-card__caption-corner { display: block; flex: none; }
+.sv-card__caption-text {
+  height: 41px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 10px;
+  background: var(--sv-grey-800);
+  white-space: nowrap;
+}
+
+.sv-card__details {
+  display: flex;
+  align-items: stretch;
+  gap: 24px;
+}
+
+/* Web Type / Primary / Body / B2 Regular */
+.sv-card__text {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  padding: 20px;                   /* two lines + padding = 88px, the buttons' height */
+  border: 2px solid var(--grey-600);
+  border-radius: 2px;
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 22px;
+  letter-spacing: 0.2px;
+  color: var(--sv-grey-300);
+}
+.sv-card__slashes { color: var(--orange-500); margin-right: 0.3em; }
+
+.sv-card__buttons {
+  flex: none;
+  display: flex;
+  gap: 12px;
+}
+
+.sv-card__btn {
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 88px;
+  padding: 0;
+  background: var(--sv-btn-bg);
+  border: 2px solid var(--grey-500);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.sv-card__btn img { display: block; transition: filter 0.2s ease; }
+.sv-card__btn:hover { border-color: var(--grey-400); }
+.sv-card__btn:hover img { filter: brightness(1.6); }
+.sv-card__btn:focus-visible { outline: 2px solid var(--orange-500); outline-offset: 2px; }
+
+/* ---------- text and card reveals (smart-vehicle.js adds .is-in on scroll) ---------- */
+/* rise: the whole line lifts and fades in */
+[data-reveal="rise"],
+[data-reveal="decode-rise"] {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.7s ease, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-reveal="rise"].is-in,
+[data-reveal="decode-rise"].is-in { opacity: 1; transform: none; }
+
+/* card: slides up as it arrives */
+[data-reveal="card"] {
+  opacity: 0;
+  transform: translateY(80px);
+  transition: opacity 0.8s ease, transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-reveal="card"].is-in { opacity: 1; transform: none; }
+
+/* stagger: children pop in one after another */
+[data-reveal="stagger"] > * {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.6s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--i, 0) * 90ms + 250ms);
+}
+[data-reveal="stagger"].is-in > * { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sv-intro { position: relative; }
+  .sv-intro__media, .sv-intro__heading { transform: none; opacity: 1; }
+  .reveal-word > span,
+  [data-reveal],
+  [data-reveal="stagger"] > * { transform: none !important; opacity: 1 !important; transition: none !important; }
+}
+
+/* ---------- smaller screens ---------- */
+@media (max-width: 1100px) {
+  .sv-gallery { min-height: 0; }
+  .sv-card { height: auto; }
+  .sv-card__media { height: clamp(320px, 48vw, 482px); flex: none; }
+  .sv-card__caption-text { font-size: 24px; letter-spacing: 1.2px; }
+}
+
+@media (max-width: 768px) {
+  .sv-intro__title { font-size: 30px; line-height: 32px; letter-spacing: -0.6px; text-wrap: balance; }
+  .sv-eyebrow { font-size: 16px; line-height: 18px; }
+
+  .sv-gallery { padding: 48px 12px 64px; }
+  .sv-card { padding: 16px; gap: 16px; }
+  .sv-card__title { font-size: 24px; line-height: 26px; letter-spacing: 1.2px; }
+
+  /* main picture on top, the three thumbnails in a row underneath */
+  .sv-card__media { flex-direction: column-reverse; height: auto; }
+  .sv-card__main { flex: none; aspect-ratio: 940 / 482; }
+  .sv-card__thumbs { width: 100%; flex-direction: row; }
+  .sv-card__thumb { aspect-ratio: 200 / 153; }
+  .sv-card__caption-text { font-size: 16px; line-height: 18px; height: 30px; gap: 6px; letter-spacing: 0.6px; }
+  .sv-card__caption-corner { width: 31px; height: 30px; }
+
+  .sv-card__details { flex-direction: column; gap: 12px; }
+  .sv-card__text { font-size: 16px; line-height: 20px; padding: 14px; }
+  .sv-card__buttons { justify-content: space-between; }
+  .sv-card__btn { flex: 1 1 0; width: auto; height: 72px; }
+}

@@ -17,8 +17,9 @@ export function createLoader(el) {
   const jobs = [];
   let shown = 0;
   let last = performance.now();
-  let revealResolve;
+  let revealResolve, openResolve;
   const revealed = new Promise((r) => { revealResolve = r; });
+  const opening = new Promise((r) => { openResolve = r; });
 
   const target = () => {
     if (!jobs.length) return 0;
@@ -55,6 +56,7 @@ export function createLoader(el) {
     if (!reduce) flyLogoToNav();
     document.documentElement.classList.add('is-revealing');
     el.classList.add('is-revealing');
+    openResolve();
     setTimeout(() => {
       el.classList.add('done');
       el.setAttribute('aria-hidden', 'true');
@@ -104,6 +106,8 @@ export function createLoader(el) {
         done() { job.p = 1; },
       };
     },
+    /** Resolves the moment the loader starts opening onto the page. */
+    opening,
     /** Resolves once the loader has fully gone. */
     revealed,
     /** Something broke: replace the bar with a message. */

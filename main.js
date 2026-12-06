@@ -1,18 +1,20 @@
 import * as THREE from 'three';
 import { KTX2Loader } from './vendor/loaders/KTX2Loader.js';
 import { createLoader, fetchWithProgress, trackVideo } from './loader.js';
+import { initNavScramble } from './nav-scramble.js';
+import { splitWords, decode } from './text-fx.js';
 
 /* =====================================================================
    SETTINGS — the numbers you are most likely to tweak
    ===================================================================== */
 
 // Text that appears while scrolling (Figma node 2366:122). `from` / `to` are scroll
-// progress (0–1). `width` is the text box width from Figma, in px at 1920 wide;
-// it controls where the headline wraps and scales with the screen.
+// progress (0–1). `width` is the text box width in px at the 48px heading size; it
+// decides where the heading wraps, and scales with the type on smaller screens.
 const CAPTIONS = [
-  { from: 0.00, to: 0.20, width: 628, text: "India's gig economy is booming" },
-  { from: 0.26, to: 0.50, width: 914, text: 'Meet the riders who keep India moving' },
-  { from: 0.56, to: 0.80, width: 914, text: 'But the engine behind it is broken' },
+  { from: 0.00, to: 0.20, width: 640, text: "India's gig economy is booming" },
+  { from: 0.26, to: 0.50, width: 830, text: 'Meet the riders who keep India moving' },
+  { from: 0.56, to: 0.80, width: 700, text: 'But the engine behind it is broken' },
 ];
 
 const HERO_SCROLL_VH = 110;     // scrolling it takes for the clouds to cover the hero
@@ -714,7 +716,7 @@ class Captions {
       const el = document.createElement('p');
       el.className = 'caption';
       el.textContent = item.text;
-      if (item.width) el.style.setProperty('--caption-w', (item.width / 64).toFixed(3) + 'em');   // 64px headline
+      if (item.width) el.style.setProperty('--caption-w', (item.width / 48).toFixed(3) + 'em');   // widths are given at 48px
       if (item.sub) {
         const sub = document.createElement('small');
         sub.textContent = item.sub;
@@ -991,9 +993,27 @@ function updateNav() {
   if (moved > 1 && !nav.pointerNear) setNavHidden(true);
 }
 
+initNavScramble();   // nav words scramble on hover (nav-scramble.js)
+
+/* ---------- hero key numbers: play in once the loader opens ----------
+   Labels ("Battery Swapping in"…) scramble in from orange symbols, and the values
+   ("50 secs"…) rise word by word just behind them. Quick: done in under a second. */
+const STATS_DELAY = 550;   // ms after the loader starts opening (the panels are mostly apart by then)
+const statsEl = document.querySelector('.hero__stats');
+const statLabels = [...document.querySelectorAll('.hero__stat-label')];
+document.querySelectorAll('.hero__stat-value').forEach((v) => splitWords(v));
+loader.opening.then(() => {
+  const go = () => {
+    statsEl.classList.add('is-in');
+    if (!reduceMotion.matches) statLabels.forEach((l) => decode(l, { duration: 600 }));
+  };
+  if (reduceMotion.matches) go(); else setTimeout(go, STATS_DELAY);
+});
+
 // menu: show the orange brackets on the item that was clicked
 document.querySelectorAll('.nav__item').forEach((item, i, all) => {
   item.addEventListener('click', (ev) => {
+    if (!item.getAttribute('href').startsWith('#')) return;   // another page: just go there
     ev.preventDefault();
     all.forEach((other) => { other.classList.remove('is-active'); other.removeAttribute('aria-current'); });
     item.classList.add('is-active');

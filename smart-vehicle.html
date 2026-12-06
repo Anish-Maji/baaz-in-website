@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" class="page-doc">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Baaz — Smart Vehicle</title>
+  <!-- Stratum2 from Adobe Fonts (kit pco2skk), used as "stratum-2-web" -->
+  <link rel="preconnect" href="https://use.typekit.net" crossorigin>
+  <link rel="stylesheet" href="https://use.typekit.net/pco2skk.css">
+  <link rel="preload" href="assets/smart-vehicle/sv-hero-poster.jpg" as="image">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="smart-vehicle.css">
+</head>
+<body class="sv-page">
+
+  <!-- ===== Nav bar (shared with the home page) ===== -->
+  <header class="nav">
+    <div class="nav__inner">
+      <a class="nav__logo" href="index.html" aria-label="Baaz home">
+        <img src="assets/hero/baaz-logo.svg" width="153" height="26" alt="Baaz">
+      </a>
+      <nav aria-label="Main">
+        <ul class="nav__menu">
+          <li><a class="nav__item" href="index.html"><span class="nav__bracket" aria-hidden="true">[</span><span class="nav__label">STORY</span><span class="nav__bracket" aria-hidden="true">]</span></a></li>
+          <li><a class="nav__item is-active" href="smart-vehicle.html" aria-current="page"><span class="nav__bracket" aria-hidden="true">[</span><span class="nav__label">SMART VEHICLE</span><span class="nav__bracket" aria-hidden="true">]</span></a></li>
+          <li><a class="nav__item" href="index.html#smart-energy"><span class="nav__bracket" aria-hidden="true">[</span><span class="nav__label">SMART ENERGY</span><span class="nav__bracket" aria-hidden="true">]</span></a></li>
+          <li><a class="nav__item" href="index.html#hawk-ai"><span class="nav__bracket" aria-hidden="true">[</span><span class="nav__label">HAWK AI</span><span class="nav__bracket" aria-hidden="true">]</span></a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===== SV Intro (Figma node 2382:93): full-width hero video, title at the top.
+         It stays pinned while SV Gallery slides up over it (smart-vehicle.js). ===== -->
+    <section class="sv-intro" aria-labelledby="sv-intro-title">
+      <div class="sv-intro__media">
+        <video class="sv-intro__video" src="assets/smart-vehicle/sv-hero.mp4" poster="assets/smart-vehicle/sv-hero-poster.jpg"
+               autoplay muted loop playsinline preload="auto" disablepictureinpicture
+               aria-hidden="true" tabindex="-1"></video>
+        <div class="sv-intro__shade" aria-hidden="true"></div>
+      </div>
+      <div class="sv-intro__heading">
+        <p class="sv-eyebrow" data-reveal="decode-rise">
+          <span class="sv-eyebrow__dot" aria-hidden="true"></span>
+          ENGINEERED FOR GIG RIDERS
+          <span class="sv-eyebrow__dot" aria-hidden="true"></span>
+        </p>
+        <h1 class="sv-intro__title" id="sv-intro-title" data-reveal="words">INDIA'S FIRST COMMERCIAL 2W</h1>
+      </div>
+    </section>
+
+    <!-- ===== SV Gallery (Figma node 2382:100): card with thumbnails, main image and features ===== -->
+    <section class="sv-gallery" aria-labelledby="sv-gallery-title">
+      <div class="sv-card" data-reveal="card">
+        <h2 class="sv-card__title" id="sv-gallery-title" data-reveal="decode">DESIGNED FOR GIG RIDERS THAT NEVER STOP</h2>
+
+        <div class="sv-card__media">
+          <!-- Image slots: the pictures in Figma couldn't be exported. Put the files in
+               assets/smart-vehicle/ and set them as background-image on these slots. -->
+          <div class="sv-card__thumbs" data-reveal="stagger">
+            <div class="sv-card__thumb" data-slot="thumb-1"></div>
+            <div class="sv-card__thumb" data-slot="thumb-2"></div>
+            <div class="sv-card__thumb" data-slot="thumb-3"></div>
+          </div>
+          <div class="sv-card__main" data-slot="main">
+            <div class="sv-card__caption">
+              <img class="sv-card__caption-corner" src="assets/smart-vehicle/caption-corner.svg" width="42" height="41" alt="">
+              <p class="sv-card__caption-text" data-reveal="decode">
+                <span>SOARING THROUGH THE TRAFFIC</span>
+                <span aria-hidden="true">|</span>
+                <span>250 KG LOAD</span>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="sv-card__details">
+          <p class="sv-card__text" data-reveal="words"><span class="sv-card__slashes" aria-hidden="true">//</span> A compact footrest, agile handling, and practical cargo space help riders move effortlessly through crowded city streets.</p>
+          <div class="sv-card__buttons" data-reveal="stagger">
+            <button class="sv-card__btn" type="button" aria-label="Cargo space"><img src="assets/smart-vehicle/icon-cargo.svg" width="52" height="52" alt=""></button>
+            <button class="sv-card__btn" type="button" aria-label="Sunny weather"><img src="assets/smart-vehicle/icon-sun.svg" width="52" height="52" alt=""></button>
+            <button class="sv-card__btn" type="button" aria-label="Rainy weather"><img src="assets/smart-vehicle/icon-rain.svg" width="52" height="52" alt=""></button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="smart-vehicle.js"></script>
+</body>
+</html>

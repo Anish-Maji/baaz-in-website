@@ -70,23 +70,24 @@ html, body {
   z-index: 12;
   pointer-events: none;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);   /* never wider than the screen, so long captions wrap */
   place-items: center;
   padding: 0 24px;
 }
 
-/* Figma node 2366:122. The heading is capped at 48px (from 1920 wide) and scales
-   with the screen; the box width (--caption-w, set per caption in main.js, in em)
-   scales with it, so the headings wrap where they do in Figma. */
+/* Figma node 2366:122, set in Basement Grotesque at 48px (smaller on phones).
+   The box width (--caption-w, set per caption in main.js, in em) scales with
+   the type, so the headings wrap in the same place at any size. */
 .caption {
   grid-area: 1 / 1;
   width: var(--caption-w, 14.28em);
   max-width: 100%;
   margin: 0;
   text-align: center;
-  font-family: var(--font-body);
-  font-weight: 900;                         /* Stratum2 Black */
-  font-size: clamp(30px, 2.5vw, 48px);      /* 48px from 1920 wide (Figma has 64px) */
-  line-height: 1.0625;                      /* 68 / 64 */
+  font-family: var(--font-display);         /* Basement Grotesque Black */
+  font-weight: 900;
+  font-size: 48px;
+  line-height: 1.0625;
   text-transform: uppercase;
   color: var(--grey-900);
   opacity: 0;
@@ -429,17 +430,45 @@ body.is-dragging-map #scene { cursor: grabbing; }
 
 /* the hero settles in as the panels open */
 .is-loading .hero__video { transform: scale(1.12); }
-.is-loading .hero__stats { opacity: 0; transform: translateY(16px); }
 
 .hero__video {
   transition: transform 1.3s cubic-bezier(0.22, 1, 0.36, 1) 0.22s;
 }
-.hero__stats {
-  transition: opacity 0.7s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.is-revealing .hero__stats   { transition-delay: 0.7s; }
 .is-revealing .hero__video   { transform: none; }
-.is-revealing .hero__stats { opacity: 1; transform: none; }
+
+/* The key numbers play in once the loader opens (main.js adds .is-in to .hero__stats):
+   the labels scramble in from orange symbols, the values rise word by word just
+   behind them, and the dividers draw in. */
+.hero__stat-label { opacity: 0; }
+.hero__stats.is-in .hero__stat-label { opacity: 1; }
+.hero__divider {
+  transform: scaleY(0);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+}
+.hero__stats.is-in .hero__divider { transform: none; }
+.hero__stat-value .reveal-word > span { --d: 120ms; }   /* values follow their labels */
+
+/* =====================================================================
+   TEXT EFFECTS (text-fx.js), shared by every page
+   ===================================================================== */
+/* each word rises out of its own line, one after another, when a parent gets .is-in */
+.reveal-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.08em;          /* room for descenders inside the clip */
+  margin-bottom: -0.08em;
+}
+.reveal-word > span {
+  display: inline-block;
+  transform: translateY(105%);
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--i, 0) * 45ms + var(--d, 0ms));
+}
+.is-in .reveal-word > span { transform: none; }
+
+/* a scrambled letter while text decodes */
+.reveal-glyph { color: var(--orange-500); }
 
 /* =====================================================================
    NAV
@@ -496,6 +525,9 @@ body.is-dragging-map #scene { cursor: grabbing; }
   transition: color 0.2s ease;
 }
 
+/* a scrambled letter during the hover effect (main.js, SCRAMBLE) */
+.nav__glyph { color: var(--orange-600); }
+
 .nav__bracket {
   font-size: 22px;
   line-height: normal;
@@ -511,8 +543,7 @@ body.is-dragging-map #scene { cursor: grabbing; }
 .nav__item:focus-visible,
 .nav__item.is-active { color: var(--white); }
 
-.nav__item:hover .nav__bracket,
-.nav__item:focus-visible .nav__bracket,
+/* brackets mark the current page only; hovering plays the scramble instead (main.js) */
 .nav__item.is-active .nav__bracket { opacity: 1; transform: none; }
 
 .nav__item:focus-visible { outline: 1px solid var(--orange-600); outline-offset: 4px; }
@@ -663,6 +694,7 @@ body.is-dragging-map #scene { cursor: grabbing; }
 }
 
 @media (max-width: 768px) {
+  .caption { font-size: clamp(24px, 7.2vw, 36px); text-wrap: balance; }   /* 48px is too wide for a phone */
   #progress { right: 12px; height: 84px; }
   #map-controls { right: 16px; bottom: 16px; }
   #map-controls button { width: 44px; height: 44px; }
@@ -696,6 +728,8 @@ body.is-dragging-map #scene { cursor: grabbing; }
   .loader { transition: opacity 0.4s ease; }
   .loader.is-revealing { opacity: 0; }
   .loader.is-revealing .loader__panel { transform: none; }
-  .is-loading .hero__video,
-  .is-loading .hero__stats { transform: none; }
+  .is-loading .hero__video { transform: none; }
+  .hero__stat-label { opacity: 1; }
+  .hero__divider { transform: none; transition: none; }
+  .reveal-word > span { transform: none; transition: none; }
 }
