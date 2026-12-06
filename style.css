@@ -51,18 +51,23 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Layers, back to front: hero (10) → 3D clouds and map (11, see-through until the
+   clouds have covered the hero) → captions, map banner, hint, rail (12–13) →
+   map controls (15) → nav (20) → loader (30) */
 #scene {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
+  z-index: 11;
 }
 
 /* ---------- captions ---------- */
 #captions {
   position: fixed;
   inset: 0;
+  z-index: 12;
   pointer-events: none;
   display: grid;
   place-items: center;
@@ -96,7 +101,7 @@ html, body {
 .landing {
   position: fixed;
   inset: var(--nav-h) 0 0 0;
-  z-index: 5;
+  z-index: 12;
   pointer-events: none;
   visibility: hidden;
   transition: visibility 0s linear 0.15s,  /* stay visible while it fades out */
@@ -205,6 +210,7 @@ html, body {
 /* ---------- scroll hint ---------- */
 #hint {
   position: fixed;
+  z-index: 13;
   left: 50%;
   bottom: 34px;
   transform: translateX(-50%);
@@ -238,6 +244,7 @@ html, body {
 /* ---------- progress rail ---------- */
 #progress {
   position: fixed;
+  z-index: 13;
   right: 22px;
   top: 50%;
   width: 2px;
@@ -422,21 +429,17 @@ body.is-dragging-map #scene { cursor: grabbing; }
 
 /* the hero settles in as the panels open */
 .is-loading .hero__video { transform: scale(1.12); }
-.is-loading .hero__stats,
-.is-loading .hero__tagline { opacity: 0; transform: translateY(16px); }
+.is-loading .hero__stats { opacity: 0; transform: translateY(16px); }
 
 .hero__video {
   transition: transform 1.3s cubic-bezier(0.22, 1, 0.36, 1) 0.22s;
 }
-.hero__stats,
-.hero__tagline {
+.hero__stats {
   transition: opacity 0.7s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .is-revealing .hero__stats   { transition-delay: 0.7s; }
-.is-revealing .hero__tagline { transition-delay: 0.8s; }
 .is-revealing .hero__video   { transform: none; }
-.is-revealing .hero__stats,
-.is-revealing .hero__tagline { opacity: 1; transform: none; }
+.is-revealing .hero__stats { opacity: 1; transform: none; }
 
 /* =====================================================================
    NAV
@@ -593,18 +596,15 @@ body.is-dragging-map #scene { cursor: grabbing; }
   transform: skewX(-8deg) scaleY(0.99);
 }
 
-/* Key numbers at the bottom (Figma node 2373:73) */
+/* Key numbers at the bottom (Figma node 2377:59): three equal columns,
+   919px wide in all, split by thin grey dividers */
 .hero__content {
   position: absolute;
   left: 50%;
-  bottom: 35px;
+  bottom: 61px;
   transform: translateX(-50%);
-  width: 492px;
+  width: 919px;
   max-width: calc(100% - 32px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 22px;
   color: var(--white);
   font-family: var(--font-body);
   text-align: center;
@@ -622,26 +622,26 @@ body.is-dragging-map #scene { cursor: grabbing; }
   display: flex;
   flex-direction: column;
   justify-content: center;
-  flex: 1 1 0;               /* both halves equal width, divider in the middle */
+  flex: 1 1 0;               /* all three columns equal width */
   min-width: 0;
 }
 
-/* Web Type / Primary / Body / B2 Regular */
-.hero__stat-label,
-.hero__tagline {
+/* Web Type / Primary / Body / B1 Regular */
+.hero__stat-label {
   font-weight: 400;
-  font-size: 20px;
-  line-height: 22px;
-  letter-spacing: 0.2px;
+  font-size: 24px;
+  line-height: 26px;
+  letter-spacing: 0.24px;
 }
 
-/* Web Type / Primary / H2 Bold, slanted like the headline */
+/* Web Type / Primary / H1 Bold, slanted like the headline */
 .hero__stat-value {
   display: block;
   font-weight: 700;
-  font-size: 32px;
-  line-height: 34px;
-  letter-spacing: 0;
+  font-size: 42px;
+  line-height: 44px;
+  letter-spacing: -0.84px;
+  white-space: nowrap;
   transform: skewX(-8deg) scaleY(0.99);
 }
 
@@ -651,21 +651,10 @@ body.is-dragging-map #scene { cursor: grabbing; }
   background: var(--grey-500);
 }
 
-.hero__tagline {
-  margin: 0;
-  white-space: nowrap;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-}
-
-/* small orange squares either side of the tagline */
-.hero__dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  background: var(--orange-500);
+/* narrower screens: the row can't be 919px, so the type steps down with it */
+@media (max-width: 1100px) {
+  .hero__stat-label { font-size: 20px; line-height: 22px; letter-spacing: 0.2px; }
+  .hero__stat-value { font-size: clamp(28px, 3.4vw, 36px); line-height: 1.06; letter-spacing: -0.02em; }
 }
 
 @media (max-width: 900px) {
@@ -684,14 +673,11 @@ body.is-dragging-map #scene { cursor: grabbing; }
   .nav__menu { display: none; }      /* no room for the menu on phones */
 
   .hero__title { font-size: clamp(22px, 6.6vw, 44px); }
-  /* the desktop stats are 492px wide, so shrink them to fit a phone */
-  .hero__content { bottom: 28px; gap: 12px; width: calc(100% - 32px); }
-  .hero__stats { gap: 12px; }
-  .hero__tagline { gap: 10px; }
-  .hero__dot { width: 6px; height: 6px; }
-  .hero__stat-label, .hero__tagline { font-size: 17px; line-height: 20px; letter-spacing: 0.17px; }
-  .hero__stat-value { font-size: clamp(20px, 6.4vw, 30px); line-height: 1.07; letter-spacing: -0.02em; white-space: nowrap; }   /* keeps "Commercial Use" on one line */
-  .hero__tagline { white-space: normal; text-align: center; }
+  /* phones: three columns in ~343px, so smaller type; long values may wrap to two lines */
+  .hero__content { bottom: 28px; width: calc(100% - 24px); }
+  .hero__stats { gap: 8px; }
+  .hero__stat-label { font-size: 13px; line-height: 16px; letter-spacing: 0.13px; text-wrap: balance; }
+  .hero__stat-value { font-size: clamp(17px, 5.2vw, 22px); line-height: 1.05; letter-spacing: -0.02em; white-space: normal; }
   /* phones: the headline wraps, so widen the solid part of the band behind it */
   .landing__band {
     padding: 14px 16px;
@@ -711,6 +697,5 @@ body.is-dragging-map #scene { cursor: grabbing; }
   .loader.is-revealing { opacity: 0; }
   .loader.is-revealing .loader__panel { transform: none; }
   .is-loading .hero__video,
-  .is-loading .hero__stats,
-  .is-loading .hero__tagline { transform: none; }
+  .is-loading .hero__stats { transform: none; }
 }

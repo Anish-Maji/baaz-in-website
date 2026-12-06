@@ -15,7 +15,15 @@ const CAPTIONS = [
   { from: 0.56, to: 0.80, width: 914, text: 'But the engine behind it is broken' },
 ];
 
-const HERO_SCROLL_VH = 110;     // scrolling it takes to slide the hero away
+const HERO_SCROLL_VH = 110;     // scrolling it takes for the clouds to cover the hero
+
+// Hero → clouds hand-over, as parts of that hero scroll (0 → 1):
+const HERO_TRANSITION = {
+  cloudRise: [0.0, 0.8],   // a wavy line of clouds rises from the bottom of the screen over the video
+  heroFade: [0.3, 0.9],    // the video fades out (and pushes in a little) underneath
+  skyFade: [0.4, 0.95],    // the sky and map fade in behind the clouds
+  headerRise: [0.55, 1.0], // the first caption comes up from below
+};
 const SCROLL_LENGTH_VH = 368;   // how much "scrolling" the cloud fly-through takes
 const LANDING_IN = 0.985;       // the 'gig economy' banner plays in once clouds have cleared (scroll progress)…
 const LANDING_OUT = 0.98;       // …and leaves as soon as a scroll heads back up past this, before the clouds return
@@ -139,6 +147,9 @@ const CLOUD_FRAG = /* glsl */ `
   uniform sampler2D uTexture;
   uniform vec2 uTexOffset;
   uniform vec2 uTexScale;
+  uniform float uFill;      // 0 → 1: how far the cloud wall has risen over the hero
+  uniform vec2 uView;       // drawing-buffer size in pixels
+  uniform float uWave;      // time, to keep the rising edge gently moving
   varying float vOpacity;
   varying vec2 vUv;
   void main() {
@@ -150,6 +161,15 @@ const CLOUD_FRAG = /* glsl */ `
     float border = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x)
                  * smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.92, vUv.y);
     float a = c.a * vOpacity * border;
+
+    // over the hero: clouds only show below a soft, wavy line that rises with uFill
+    if (uFill < 1.0) {
+      vec2 sp = gl_FragCoord.xy / uView;          // 0,0 = bottom left
+      float line = uFill * 1.5 - 0.25
+                 + 0.05 * sin(sp.x * 8.0 + uWave * 0.6)
+                 + 0.03 * sin(sp.x * 21.0 - uWave * 0.9);
+      a *= smoothstep(line + 0.02, line - 0.25, sp.y);
+    }
 
     // un-premultiply for the colour conversion, then premultiply again for blending
     gl_FragColor = vec4(c.rgb / max(c.a, 0.0001), a);
@@ -259,6 +279,13 @@ class CloudLayer {
 
     // one instanced mesh per cloud picture — 6 draw calls for ~250 clouds
     this.meshes = [];
+    // shared by every cloud material (see the hero hand-over in frame())
+    this.fillUniforms = {
+      uFill: { value: 1 },
+      uView: { value: new THREE.Vector2(1, 1) },
+      uWave: { value: 0 },
+    };
+
     sprites.forEach((sprite, s) => {
       const ids = perSprite[s];
       if (!ids.length) { this.meshes.push(null); return; }
@@ -278,6 +305,7 @@ class CloudLayer {
           uTexture: { value: texture },
           uTexOffset: { value: new THREE.Vector2(...sprite.offset) },
           uTexScale: { value: new THREE.Vector2(...sprite.scale) },
+          ...this.fillUniforms,
         },
         transparent: true,
         premultipliedAlpha: true,
@@ -316,6 +344,7 @@ class CloudLayer {
     this.velocity = lerp(this.velocity, rawVelocity, CLOUD.velocityEase);
     this.drift += (CLOUD.driftSpeed + this.velocity * CLOUD.driftBoost) * dt;
     this.time += dt;
+    this.fillUniforms.uWave.value = this.time;
 
     const forward = smooth(p) * CLOUD.travel;
     const endFade = p > CLOUD.endFadeFrom ? 1 - (p - CLOUD.endFadeFrom) / (1 - CLOUD.endFadeFrom) : 1;
@@ -445,6 +474,7 @@ class CityMap {
     this.group.position.set(0, 0, MAP_Z);
     this.group.add(this.mesh);
     this.reveal = 0;
+    this.fade = 1;      // set by the hero hand-over: the map fades in as the clouds cover the hero
 
     // user zoom / pan on top of the scroll-driven zoom
     this.zoom = 1;
@@ -535,7 +565,7 @@ class CityMap {
     this.group.position.set(this.pan.x, this.pan.y, MAP_Z);
 
     this.reveal = Math.min(1, this.reveal + dt / 3.5);          // slow fade-in on load
-    this.uniforms.uOpacity.value = smooth(this.reveal);
+    this.uniforms.uOpacity.value = smooth(this.reveal) * this.fade;
     this.uniforms.uHaze.value = HAZE_START * (1 - e);
     this.uniforms.uShadowStrength.value = lerp(SHADOW_BASE, SHADOW_END, smoothstep(0.8, 1, progress));
 
@@ -919,11 +949,11 @@ function updateHero(t) {
   const wasGone = hero.last >= 1;
   hero.last = t;
   if (wasGone !== (t >= 1)) syncHeroVideo();
-  const e = t * t * (3 - 2 * t);
-  const h = hero.root.offsetHeight;
-
-  // the whole section lifts away as one piece
-  hero.root.style.transform = `translate3d(0, ${(-e * (h + 2)).toFixed(1)}px, 0)`;
+  // The hero stays put: the clouds (drawn in front of it) rise over it while it
+  // fades out and pushes in slightly, as if you were flying up into them.
+  const [f0, f1] = HERO_TRANSITION.heroFade;
+  hero.root.style.opacity = (1 - smoothstep(f0, f1, t)).toFixed(3);
+  hero.root.style.transform = `scale(${(1 + 0.06 * smooth(t)).toFixed(4)})`;
   hero.content.style.opacity = (1 - clamp(t / 0.35, 0, 1)).toFixed(3);
   hero.root.style.visibility = t >= 1 ? 'hidden' : 'visible';
 }
@@ -956,7 +986,8 @@ function updateNav() {
   nav.lastTarget = scroll.target;
   // keyboard users tabbing into the menu (not mouse clicks, which leave focus behind)
   const tabbedIn = !!nav.el.querySelector(':focus-visible');
-  if (scroll.target < 4 || moved < -1 || tabbedIn) return setNavHidden(false);
+  // stays during the hero (it sits right under the nav), hides once you are in the clouds
+  if (scroll.heroProgress < 1 || moved < -1 || tabbedIn) return setNavHidden(false);
   if (moved > 1 && !nav.pointerNear) setNavHidden(true);
 }
 
@@ -970,7 +1001,7 @@ document.querySelectorAll('.nav__item').forEach((item, i, all) => {
   });
 });
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setClearColor(SKY_COLOR, 1);
@@ -987,6 +1018,27 @@ camera.position.set(0, 0, 0);
 const scroll = new ScrollManager();
 const rig = new CameraRig(camera);
 const captions = new Captions(document.getElementById('captions'), CAPTIONS);
+const captionsEl = document.getElementById('captions');
+const viewSize = new THREE.Vector2();
+
+// Hero → clouds hand-over, driven by the hero scroll (t: 0 → 1). See HERO_TRANSITION.
+let lastHandover = -1;
+function updateHandover(t) {
+  const T = HERO_TRANSITION;
+  clouds.fillUniforms.uFill.value = smoothstep(T.cloudRise[0], T.cloudRise[1], t);
+  clouds.fillUniforms.uView.value.copy(renderer.getDrawingBufferSize(viewSize));
+  if (Math.abs(t - lastHandover) < 0.0001) return;
+  lastHandover = t;
+
+  const sky = smoothstep(T.skyFade[0], T.skyFade[1], t);
+  renderer.setClearColor(SKY_COLOR, sky);
+  cityMap.fade = sky;
+
+  // the next section's header comes up from below
+  const h = smoothstep(T.headerRise[0], T.headerRise[1], t);
+  captionsEl.style.opacity = h.toFixed(3);
+  captionsEl.style.transform = h >= 1 ? '' : `translate3d(0, ${((1 - h) * 32).toFixed(2)}vh, 0)`;
+}
 
 let clouds = null;
 let cityMap = null;
@@ -1041,6 +1093,7 @@ function frame(now) {
   cityMap.update(dt, p);
   clouds.update(dt, p);
   captions.update(p);
+  updateHandover(scroll.heroProgress);
 
   updateHero(scroll.heroProgress);
   // Map fully in view: show the banner. It leaves on the scroll input itself, not the smoothed
