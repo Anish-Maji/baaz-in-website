@@ -36,6 +36,14 @@ Small helpers: the scroll hint (`#hint`) and the progress rail (`#progress`).
 | 1 | SV Intro | `.sv-intro` | 2382:93 | Full-width hero video (`assets/smart-vehicle/sv-hero.mp4`) with "India's first commercial 2W"; stays pinned while SV Gallery slides up over it |
 | 2 | SV Gallery | `.sv-gallery` | 2382:100 | Card with three thumbnails, main picture, description and three icon buttons |
 
+**Smart Energy page** (`smart-energy.html`, styles in `smart-energy.css`), a normal scrolling page:
+
+| # | Section | In the code | Figma frame | What it is |
+| --- | --- | --- | --- | --- |
+| 1 | SE Hero | `.se-hero` | 2384:316 | Full-screen hero (video still to be added) with the "Energy in an instant" tab |
+| 2 | SE E-Pods | `.se-epods` | 2384:317 | "Baaz E-Pods" heading, three specs and the battery over animated orange lines |
+| 3 | SE Pack | `.se-pack` | 2384:349 | Pinned picture; scrolling opens one feature at a time (Cells, BMS, Thermal, IP68, Ergonomics) |
+
 When adding a section, give it a short name (ideally its Figma frame name), use that name for its id or class and its CSS heading, and add a row here.
 
 ## Files
@@ -48,7 +56,9 @@ When adding a section, give it a short name (ideally its Figma frame name), use 
 | `loader.js` | Intro loader: the bar follows real download progress, then splits open onto the site |
 | `nav-scramble.js` | Nav hover effect (letters scramble into orange symbols), shared by every page |
 | `text-fx.js` | Text effects shared by every page: words rising into view, and text decoding from orange symbols |
+| `doc-page.js` | Shared setup for the normal scrolling pages: nav hover, nav hide-on-scroll, scroll-in text |
 | `smart-vehicle.html` / `.css` / `.js` | The Smart Vehicle page |
+| `smart-energy.html` / `.css` / `.js` | The Smart Energy page |
 | `serve.mjs` | Local server with live reload |
 | `assets/` | Hero video, logos, fonts, cloud atlas, map |
 | `vendor/` | three.js and the KTX2 / Basis decoder |
