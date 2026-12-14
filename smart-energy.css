@@ -1,0 +1,387 @@
+/* =====================================================================
+   SMART ENERGY PAGE (smart-energy.html)
+   Shares style.css (fonts, tokens, nav, scroll-in reveals). Sections:
+     SE Hero    Figma node 2384:316
+     SE E-Pods  Figma node 2384:317
+     SE Pack    Figma node 2384:349
+   ===================================================================== */
+
+.se-page {
+  --se-grey-300: #b3b3b3;
+  --se-grey-500: #808080;          /* "grey/500" in these Figma frames */
+  --se-grey-ng400: #9a9a9a;
+  --se-line: #343434;
+  margin: 0;
+  background: var(--grey-950);
+  color: var(--white);
+}
+.se-page main { padding-top: 0; }  /* the hero runs up under the nav */
+
+/* ---------- SE Hero (2384:316) ---------- */
+.se-hero {
+  position: relative;
+  height: max(600px, 100vh);
+  height: max(600px, 100svh);
+  overflow: hidden;
+  background: #030303;
+}
+
+/* video slot: a dark street-at-night panel until the video is added */
+.se-hero__media {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 42%, rgba(255, 99, 0, 0.10), transparent 70%),
+    linear-gradient(180deg, #050505 0%, #0b0b0b 55%, #151515 100%);
+}
+.se-hero__media video,
+.se-hero__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* the angled tab rising from the bottom edge, with the line in it */
+.se-hero__tab {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(996px, calc(100% - 24px));
+  height: 84px;
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+  padding-top: 22px;
+}
+.se-hero__tab-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(180deg);       /* Figma draws it upside down and turns it */
+}
+
+/* Web Type / Primary / H2 Medium */
+.se-hero__title {
+  position: relative;
+  margin: 0;
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 32px;
+  line-height: 34px;
+  text-align: center;
+  color: var(--white);
+  white-space: nowrap;
+}
+
+/* ---------- SE E-Pods (2384:317) ---------- */
+.se-epods {
+  position: relative;
+  overflow: hidden;
+  height: max(820px, 100vh);
+  height: max(820px, 100svh);      /* 1080 in Figma */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 146px;
+  padding-top: 120px;
+  background: #111111;
+}
+
+.se-epods__bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.se-epods__lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0%;
+}
+/* soft fade into the page colour at the top and bottom edges */
+.se-epods__fade {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(0deg, rgba(17, 17, 17, 0) 88.906%, #111111 98.958%),
+    linear-gradient(180deg, rgba(17, 17, 17, 0) 81.042%, #111111 99.219%);
+}
+
+.se-epods__heading {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  text-align: center;
+}
+
+/* Web Type / Primary / H4 Bold, with small orange squares */
+.se-eyebrow {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 22px;
+  color: var(--se-grey-500);
+  white-space: nowrap;
+}
+.se-eyebrow__dot {
+  flex: none;
+  width: 4px;
+  height: 4px;
+  background: var(--orange-500);
+}
+
+/* Web Type / Primary / H1 Bold */
+.se-epods__title {
+  margin: 0;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 42px;
+  line-height: 44px;
+  letter-spacing: -0.84px;
+  color: var(--white);
+  white-space: nowrap;
+}
+
+/* the three specs: Web Type / Primary / H4 Medium on dark glass chips */
+.se-epods__specs {
+  margin: 16px 0 0;                /* 24px below the title block in Figma */
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.se-epods__specs li {
+  display: flex;
+  align-items: center;
+  height: 59px;
+  padding: 10px 20px;
+  border-radius: 2px;
+  background: rgba(13, 13, 13, 0.6);
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 20px;
+  line-height: 22px;
+  color: var(--grey-400);
+  white-space: nowrap;
+}
+
+/* the battery fills the space left at the bottom, cropped to its top like Figma */
+.se-epods__battery-row {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+.se-epods__battery {
+  position: relative;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 845 / 482;
+  overflow: hidden;
+}
+.se-epods__battery img {
+  position: absolute;
+  left: -56.29%;
+  top: -22.2%;
+  width: 209.51%;
+  height: 367.22%;
+  max-width: none;
+}
+
+/* ---------- SE Pack (2384:349) ----------
+   A compact band (not the whole screen) that stays pinned in the middle of the
+   window while you scroll through it, so the section above stays in view as it
+   arrives. smart-energy.js opens one feature at a time. --steps is set in the HTML. */
+.se-pack {
+  --steps: 5;
+  --step-scroll: 40vh;             /* scrolling it takes to move to the next feature */
+  --stage-h: min(640px, 78vh);     /* height of the pinned band (Figma's frame is 900) */
+  --stage-top: calc((100vh - var(--stage-h)) / 2);   /* where it pins: centred in the window */
+  position: relative;
+  padding-bottom: var(--stage-top);  /* room to finish the last step with the band centred */
+  background: var(--grey-950);
+}
+
+/* the scroll distance: the band's own height plus one step per extra feature */
+.se-pack__track {
+  height: calc(var(--stage-h) + (var(--steps) - 1) * var(--step-scroll));
+}
+
+.se-pack__stage {
+  position: sticky;
+  top: var(--stage-top);
+  height: var(--stage-h);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.se-pack__frame {
+  position: relative;
+  width: min(1280px, calc(100% - 48px));
+  height: 100%;
+  margin: 0 auto;
+}
+
+/* for screen readers; the design shows no heading here */
+.se-pack__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* the picture: fixed, right side, full Figma width (998); the band trims the empty
+   black above and below the boards */
+.se-pack__image {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 998px;
+  max-width: 78%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 52%;
+  pointer-events: none;
+}
+
+.se-pack__list {
+  position: absolute;
+  left: 0;
+  top: max(0px, calc(50% - 205px)); /* centred on the band with one feature open */
+  width: 436px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+/* one feature: a dark panel; the open one turns white and shows its text underneath */
+.se-feature__head {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 9px 40px 9px 13px;      /* + the 1px border: 46px tall, text 14px in, like Figma */
+  border: 1px solid var(--se-line);
+  border-radius: 2px;
+  background: var(--grey-900);
+  color: var(--se-grey-300);
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 24px;
+  line-height: 26px;
+  letter-spacing: -0.24px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+}
+/* the small square marker in the top-right corner */
+.se-feature__head::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  background: var(--se-line);
+  transition: background-color 0.35s ease;
+}
+/* the long two-line item is a little roomier in Figma (87px) */
+.se-feature--tall .se-feature__head { padding-top: 17px; padding-bottom: 17px; padding-right: 94px; }
+
+.se-feature__head:hover { border-color: #4d4d4d; color: var(--white); }
+.se-feature__head:focus-visible { outline: 2px solid var(--orange-500); outline-offset: 2px; }
+
+.se-feature.is-active .se-feature__head {
+  background: var(--white);
+  border-color: var(--white);
+  color: var(--grey-950);
+}
+
+/* the text opens smoothly under the active feature */
+.se-feature__body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.se-feature__body > p {
+  min-height: 0;
+  overflow: hidden;
+  margin: 0;
+  padding: 0 18px 0 14px;          /* text starts in line with the label, 404px wide */
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 22px;
+  letter-spacing: 0.2px;
+  color: var(--se-grey-ng400);
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.35s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), padding 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.se-feature.is-active .se-feature__body { grid-template-rows: 1fr; }
+.se-feature.is-active .se-feature__body > p {
+  padding-top: 14px;               /* text sits 14px under the white panel, like Figma */
+  padding-bottom: 6px;
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.1s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .se-feature__body,
+  .se-feature__body > p,
+  .se-feature__head { transition: none; }
+}
+
+/* ---------- smaller screens ---------- */
+@media (max-width: 1100px) {
+  .se-pack__list { width: min(436px, 46%); }
+  .se-feature__head { font-size: 20px; line-height: 22px; }
+  .se-feature__body > p { font-size: 17px; line-height: 20px; }
+}
+
+@media (max-width: 768px) {
+  .se-hero__tab { height: 64px; padding-top: 18px; }
+  .se-hero__title { font-size: 22px; line-height: 24px; }
+
+  .se-epods { gap: 48px; padding-top: 104px; height: auto; min-height: 100svh; }
+  .se-eyebrow { font-size: 16px; line-height: 18px; }
+  .se-epods__title { font-size: 32px; line-height: 34px; }
+  .se-epods__specs li { height: 44px; padding: 8px 14px; font-size: 16px; line-height: 18px; }
+  .se-epods__battery-row { flex: none; }
+  .se-epods__battery { height: auto; width: 100%; }
+
+  /* picture on top, the list underneath, still pinned while you scroll */
+  .se-pack { --step-scroll: 40vh; --stage-h: min(620px, calc(100svh - 96px)); }
+  .se-pack__stage { align-items: flex-start; }
+  .se-pack__frame { height: 100%; width: calc(100% - 24px); display: flex; flex-direction: column; gap: 8px; }
+  .se-pack__image { position: relative; right: auto; top: auto; align-self: center; width: auto; height: 30vh; max-width: 100%; object-fit: cover; aspect-ratio: 998 / 640; }
+  .se-pack__list { position: relative; top: auto; width: 100%; gap: 6px; }
+  .se-feature__head,
+  .se-feature--tall .se-feature__head { min-height: 40px; font-size: 17px; line-height: 20px; padding: 9px 32px 9px 12px; }
+  .se-feature__body > p { font-size: 15px; line-height: 19px; padding-left: 12px; }
+}

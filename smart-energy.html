@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en" class="page-doc">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Baaz — Smart Energy</title>
+  <!-- Stratum2 from Adobe Fonts (kit pco2skk), used as "stratum-2-web" -->
+  <link rel="preconnect" href="https://use.typekit.net" crossorigin>
+  <link rel="stylesheet" href="https://use.typekit.net/pco2skk.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="smart-energy.css">
+</head>
+<body class="se-page">
+
+  <!-- ===== Nav bar (shared with the other pages) ===== -->
+  <header class="nav">
+    <div class="nav__inner">
+      <a class="nav__logo" href="index.html" aria-label="Baaz home">
+        <img src="assets/hero/baaz-logo.svg" width="153" height="26" alt="Baaz">
+      </a>
+      <nav aria-label="Main">
+        <ul class="nav__menu">
+          <li><a class="nav__item" href="index.html"><span class="nav__bracket" aria-hidden="true">[</span><span class="nav__label">STORY</span><span class="nav__bracket" aria-hidden="true">]</span></a></li>
+          <li><a class="nav__item" href="smart-vehicle.html"><span class="nav__bracket" aria-hidden="true">[</span><span class="nav__label">SMART VEHICLE</span><span class="nav__bracket" aria-hidden="true">]</span></a></li>
+          <li><a class="nav__item is-active" href="smart-energy.html" aria-current="page"><span class="nav__bracket" aria-hidden="true">[</span><span class="nav__label">SMART ENERGY</span><span class="nav__bracket" aria-hidden="true">]</span></a></li>
+          <li><a class="nav__item" href="index.html#hawk-ai"><span class="nav__bracket" aria-hidden="true">[</span><span class="nav__label">HAWK AI</span><span class="nav__bracket" aria-hidden="true">]</span></a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===== SE Hero (Figma node 2384:316): full-screen video, "Energy in an instant" tab at the bottom.
+         The video couldn't be exported from Figma: add it as a <video class="se-hero__video"> inside
+         .se-hero__media (same attributes as the Smart Vehicle hero). Until then a dark panel shows. ===== -->
+    <section class="se-hero" aria-labelledby="se-hero-title">
+      <div class="se-hero__media" aria-hidden="true"></div>
+      <div class="se-hero__tab">
+        <img class="se-hero__tab-shape" src="assets/smart-energy/hero-tab.svg" width="996" height="84" alt="">
+        <h1 class="se-hero__title" id="se-hero-title" data-reveal="decode-rise" data-reveal-now>ENERGY IN AN INSTANT</h1>
+      </div>
+    </section>
+
+    <!-- ===== SE E-Pods (Figma node 2384:317): heading, three specs and the battery,
+         over animated orange energy lines ===== -->
+    <section class="se-epods" aria-labelledby="se-epods-title">
+      <div class="se-epods__bg" aria-hidden="true">
+        <video class="se-epods__lines" src="assets/smart-energy/epods-lines.mp4" poster="assets/smart-energy/epods-lines-poster.jpg"
+               autoplay muted loop playsinline preload="auto" disablepictureinpicture tabindex="-1"></video>
+        <div class="se-epods__fade"></div>
+      </div>
+      <div class="se-epods__heading">
+        <p class="se-eyebrow" data-reveal="decode-rise">
+          <span class="se-eyebrow__dot" aria-hidden="true"></span>
+          INTRODUCING ALL NEW
+          <span class="se-eyebrow__dot" aria-hidden="true"></span>
+        </p>
+        <h2 class="se-epods__title" id="se-epods-title" data-reveal="words">BAAZ E-PODS</h2>
+        <ul class="se-epods__specs" data-reveal="stagger">
+          <li>1.5kWh Capacity</li>
+          <li>75 KM Range</li>
+          <li>Cross Compatibility</li>
+        </ul>
+      </div>
+      <div class="se-epods__battery-row">
+        <div class="se-epods__battery" data-reveal="card">
+          <img src="assets/smart-energy/epods-battery.webp" width="1920" height="1920" alt="Baaz E-Pod battery">
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SE Pack (Figma node 2384:349): what's inside the pack. The picture stays put
+         while the list walks through the five features as you scroll (smart-energy.js).
+         Descriptions marked DRAFT are placeholders: replace them with the real copy. ===== -->
+    <section class="se-pack" aria-labelledby="se-pack-title" style="--steps: 5">
+      <div class="se-pack__track">
+      <div class="se-pack__stage">
+        <div class="se-pack__frame">
+          <h2 class="se-pack__title" id="se-pack-title">Inside every E-Pod</h2>
+          <img class="se-pack__image" src="assets/smart-energy/pack-parts.webp" width="1200" height="1080" alt="The battery management board and cells inside an E-Pod">
+          <ol class="se-pack__list" data-reveal="stagger">
+            <li class="se-feature">
+              <button class="se-feature__head" type="button" aria-expanded="false" aria-controls="se-feat-1">Cells</button>
+              <div class="se-feature__body" id="se-feat-1"><p>
+                <!-- DRAFT --> High-density lithium cells, matched and tested so every pod delivers steady power, swap after swap.
+              </p></div>
+            </li>
+            <li class="se-feature">
+              <button class="se-feature__head" type="button" aria-expanded="false" aria-controls="se-feat-2">BMS</button>
+              <div class="se-feature__body" id="se-feat-2"><p>
+                Continuously monitors battery health, temperature, voltage, and performance to ensure safe, reliable and efficient operations.
+              </p></div>
+            </li>
+            <li class="se-feature se-feature--tall">
+              <button class="se-feature__head" type="button" aria-expanded="false" aria-controls="se-feat-3">Thermal Runaway Prevention Protection</button>
+              <div class="se-feature__body" id="se-feat-3"><p>
+                <!-- DRAFT --> Barriers and sensors around every cell stop heat from spreading, so a fault in one cell can't reach the rest.
+              </p></div>
+            </li>
+            <li class="se-feature">
+              <button class="se-feature__head" type="button" aria-expanded="false" aria-controls="se-feat-4">IP68 &amp; External Vandalism</button>
+              <div class="se-feature__body" id="se-feat-4"><p>
+                <!-- DRAFT --> Sealed against dust and water, and built to take knocks, tampering and daily wear at the station and on the road.
+              </p></div>
+            </li>
+            <li class="se-feature">
+              <button class="se-feature__head" type="button" aria-expanded="false" aria-controls="se-feat-5">Good Ergonomics</button>
+              <div class="se-feature__body" id="se-feat-5"><p>
+                <!-- DRAFT --> A built-in handle and balanced weight make every pod quick to lift, carry and swap by hand.
+              </p></div>
+            </li>
+          </ol>
+        </div>
+      </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="smart-energy.js"></script>
+</body>
+</html>

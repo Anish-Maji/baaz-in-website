@@ -1,33 +1,9 @@
-// Smart Vehicle page: a normal scrolling page, so it only needs the shared nav behaviour.
-import { initNavScramble } from './nav-scramble.js';
-import { splitWords, decode } from './text-fx.js';
+// Smart Vehicle page. The nav, its hover effect and the scroll-in text come from
+// doc-page.js (shared by every normal scrolling page); this file adds the hero video
+// and the hand-over to SV Gallery.
+import { initDocPage } from './doc-page.js';
 
-initNavScramble();
-
-/* ---------- nav: hides while scrolling down, comes back when wanted ----------
-   Same rules as the home page: back on scrolling up, the mouse near the top of
-   the window, or tabbing into the menu; always shown at the top of the page. */
-const NAV_REVEAL_ZONE = 90;
-const navEl = document.querySelector('.nav');
-let lastY = window.scrollY;
-let pointerNear = false;
-
-const setHidden = (hidden) => navEl.classList.toggle('is-hidden', hidden);
-
-window.addEventListener('scroll', () => {
-  const y = window.scrollY;
-  const moved = y - lastY;
-  lastY = y;
-  if (y < 8 || moved < -2) setHidden(false);
-  else if (moved > 2 && !pointerNear && !navEl.querySelector(':focus-visible')) setHidden(true);
-}, { passive: true });
-
-window.addEventListener('pointermove', (e) => {
-  if (e.pointerType === 'touch') return;
-  pointerNear = e.clientY < NAV_REVEAL_ZONE || navEl.matches(':hover');
-  if (pointerNear) setHidden(false);
-});
-navEl.addEventListener('focusin', () => setHidden(false));
+initDocPage({ delays: { '.sv-intro__title': '150ms' } });   // the title follows its eyebrow line
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -62,40 +38,3 @@ window.addEventListener('scroll', () => {
 window.addEventListener('resize', updateCover);
 updateCover();
 if (reduceMotion.matches) introVideo.pause();     // the poster frame stays
-
-/* ---------- text animation on scroll ----------
-   data-reveal="words"   each word rises out of its own line, one after another
-   data-reveal="rise"    the whole block lifts and fades in
-   data-reveal="decode"  letters resolve from orange symbols (like the nav hover)
-   data-reveal="decode-rise"  both: scrambles while the line lifts in
-   data-reveal="card"    the card slides up
-   data-reveal="stagger" children pop in one after another
-   Each plays once, when it scrolls into view. */
-
-const reveals = [...document.querySelectorAll('[data-reveal]')];
-reveals.forEach((el) => {
-  if (el.dataset.reveal === 'words') splitWords(el);
-  if (el.dataset.reveal === 'stagger') [...el.children].forEach((c, i) => c.style.setProperty('--i', i));
-});
-// the intro title follows its eyebrow line
-document.querySelector('.sv-intro__title')?.style.setProperty('--d', '150ms');
-
-function show(el) {
-  el.classList.add('is-in');
-  if (el.dataset.reveal.startsWith('decode') && !reduceMotion.matches) {
-    decode(el, { duration: el.dataset.reveal === 'decode-rise' ? 650 : 900 });
-  }
-}
-
-if (reduceMotion.matches || !('IntersectionObserver' in window)) {
-  reveals.forEach((el) => el.classList.add('is-in'));
-} else {
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      show(e.target);
-      io.unobserve(e.target);
-    }
-  }, { rootMargin: '0px 0px -12% 0px', threshold: 0.15 });
-  reveals.forEach((el) => io.observe(el));
-}
