@@ -141,9 +141,6 @@ const CLOUD_FRAG = /* glsl */ `
   uniform sampler2D uTexture;
   uniform vec2 uTexOffset;
   uniform vec2 uTexScale;
-  uniform float uFill;      // 0 → 1: how far the cloud wall has risen over the hero
-  uniform vec2 uView;       // drawing-buffer size in pixels
-  uniform float uWave;      // time, to keep the rising edge gently moving
   varying float vOpacity;
   varying vec2 vUv;
   void main() {
@@ -155,15 +152,6 @@ const CLOUD_FRAG = /* glsl */ `
     float border = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x)
                  * smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.92, vUv.y);
     float a = c.a * vOpacity * border;
-
-    // over the hero: clouds only show below a soft, wavy line that rises with uFill
-    if (uFill < 1.0) {
-      vec2 sp = gl_FragCoord.xy / uView;          // 0,0 = bottom left
-      float line = uFill * 1.5 - 0.25
-                 + 0.05 * sin(sp.x * 8.0 + uWave * 0.6)
-                 + 0.03 * sin(sp.x * 21.0 - uWave * 0.9);
-      a *= smoothstep(line + 0.02, line - 0.25, sp.y);
-    }
 
     // un-premultiply for the colour conversion, then premultiply again for blending
     gl_FragColor = vec4(c.rgb / max(c.a, 0.0001), a);
@@ -273,13 +261,6 @@ class CloudLayer {
 
     // one instanced mesh per cloud picture — 6 draw calls for ~250 clouds
     this.meshes = [];
-    // shared by every cloud material (see the hero hand-over in frame())
-    this.fillUniforms = {
-      uFill: { value: 1 },
-      uView: { value: new THREE.Vector2(1, 1) },
-      uWave: { value: 0 },
-    };
-
     sprites.forEach((sprite, s) => {
       const ids = perSprite[s];
       if (!ids.length) { this.meshes.push(null); return; }
@@ -299,7 +280,6 @@ class CloudLayer {
           uTexture: { value: texture },
           uTexOffset: { value: new THREE.Vector2(...sprite.offset) },
           uTexScale: { value: new THREE.Vector2(...sprite.scale) },
-          ...this.fillUniforms,
         },
         transparent: true,
         premultipliedAlpha: true,
@@ -338,7 +318,6 @@ class CloudLayer {
     this.velocity = lerp(this.velocity, rawVelocity, CLOUD.velocityEase);
     this.drift += (CLOUD.driftSpeed + this.velocity * CLOUD.driftBoost) * dt;
     this.time += dt;
-    this.fillUniforms.uWave.value = this.time;
 
     const forward = smooth(p) * CLOUD.travel;
     const endFade = p > CLOUD.endFadeFrom ? 1 - (p - CLOUD.endFadeFrom) / (1 - CLOUD.endFadeFrom) : 1;
@@ -468,7 +447,6 @@ class CityMap {
     this.group.position.set(0, 0, MAP_Z);
     this.group.add(this.mesh);
     this.reveal = 0;
-    this.fade = 1;      // set by the hero hand-over: the map fades in as the clouds cover the hero
 
     // user zoom / pan on top of the scroll-driven zoom
     this.zoom = 1;
@@ -559,7 +537,7 @@ class CityMap {
     this.group.position.set(this.pan.x, this.pan.y, MAP_Z);
 
     this.reveal = Math.min(1, this.reveal + dt / 3.5);          // slow fade-in on load
-    this.uniforms.uOpacity.value = smooth(this.reveal) * this.fade;
+    this.uniforms.uOpacity.value = smooth(this.reveal);
     this.uniforms.uHaze.value = HAZE_START * (1 - e);
     this.uniforms.uShadowStrength.value = lerp(SHADOW_BASE, SHADOW_END, smoothstep(0.8, 1, progress));
 
@@ -980,8 +958,7 @@ function updateNav() {
   nav.lastTarget = scroll.target;
   // keyboard users tabbing into the menu (not mouse clicks, which leave focus behind)
   const tabbedIn = !!nav.el.querySelector(':focus-visible');
-  // stays during the hero (it sits right under the nav), hides once you are in the clouds
-  if (scroll.heroProgress < 1 || moved < -1 || tabbedIn) return setNavHidden(false);
+  if (scroll.target < 4 || moved < -1 || tabbedIn) return setNavHidden(false);
   if (moved > 1 && !nav.pointerNear) setNavHidden(true);
 }
 
@@ -1013,7 +990,7 @@ document.querySelectorAll('.nav__item').forEach((item, i, all) => {
   });
 });
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setClearColor(SKY_COLOR, 1);
