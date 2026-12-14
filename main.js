@@ -17,15 +17,7 @@ const CAPTIONS = [
   { from: 0.56, to: 0.80, width: 700, text: 'But the engine behind it is broken' },
 ];
 
-const HERO_SCROLL_VH = 110;     // scrolling it takes for the clouds to cover the hero
-
-// Hero → clouds hand-over, as parts of that hero scroll (0 → 1):
-const HERO_TRANSITION = {
-  cloudRise: [0.0, 0.8],   // a wavy line of clouds rises from the bottom of the screen over the video
-  heroFade: [0.3, 0.9],    // the video fades out (and pushes in a little) underneath
-  skyFade: [0.4, 0.95],    // the sky and map fade in behind the clouds
-  headerRise: [0.55, 1.0], // the first caption comes up from below
-};
+const HERO_SCROLL_VH = 110;     // scrolling it takes to slide the hero away
 const SCROLL_LENGTH_VH = 368;   // how much "scrolling" the cloud fly-through takes
 const LANDING_IN = 0.985;       // the 'gig economy' banner plays in once clouds have cleared (scroll progress)…
 const LANDING_OUT = 0.98;       // …and leaves as soon as a scroll heads back up past this, before the clouds return
@@ -951,11 +943,11 @@ function updateHero(t) {
   const wasGone = hero.last >= 1;
   hero.last = t;
   if (wasGone !== (t >= 1)) syncHeroVideo();
-  // The hero stays put: the clouds (drawn in front of it) rise over it while it
-  // fades out and pushes in slightly, as if you were flying up into them.
-  const [f0, f1] = HERO_TRANSITION.heroFade;
-  hero.root.style.opacity = (1 - smoothstep(f0, f1, t)).toFixed(3);
-  hero.root.style.transform = `scale(${(1 + 0.06 * smooth(t)).toFixed(4)})`;
+  const e = t * t * (3 - 2 * t);
+  const h = hero.root.offsetHeight;
+
+  // the whole section lifts away as one piece, uncovering the clouds and map behind it
+  hero.root.style.transform = `translate3d(0, ${(-e * (h + 2)).toFixed(1)}px, 0)`;
   hero.content.style.opacity = (1 - clamp(t / 0.35, 0, 1)).toFixed(3);
   hero.root.style.visibility = t >= 1 ? 'hidden' : 'visible';
 }
@@ -1038,28 +1030,6 @@ camera.position.set(0, 0, 0);
 const scroll = new ScrollManager();
 const rig = new CameraRig(camera);
 const captions = new Captions(document.getElementById('captions'), CAPTIONS);
-const captionsEl = document.getElementById('captions');
-const viewSize = new THREE.Vector2();
-
-// Hero → clouds hand-over, driven by the hero scroll (t: 0 → 1). See HERO_TRANSITION.
-let lastHandover = -1;
-function updateHandover(t) {
-  const T = HERO_TRANSITION;
-  clouds.fillUniforms.uFill.value = smoothstep(T.cloudRise[0], T.cloudRise[1], t);
-  clouds.fillUniforms.uView.value.copy(renderer.getDrawingBufferSize(viewSize));
-  if (Math.abs(t - lastHandover) < 0.0001) return;
-  lastHandover = t;
-
-  const sky = smoothstep(T.skyFade[0], T.skyFade[1], t);
-  renderer.setClearColor(SKY_COLOR, sky);
-  cityMap.fade = sky;
-
-  // the next section's header comes up from below
-  const h = smoothstep(T.headerRise[0], T.headerRise[1], t);
-  captionsEl.style.opacity = h.toFixed(3);
-  captionsEl.style.transform = h >= 1 ? '' : `translate3d(0, ${((1 - h) * 32).toFixed(2)}vh, 0)`;
-}
-
 let clouds = null;
 let cityMap = null;
 let mapNav = null;
@@ -1113,7 +1083,6 @@ function frame(now) {
   cityMap.update(dt, p);
   clouds.update(dt, p);
   captions.update(p);
-  updateHandover(scroll.heroProgress);
 
   updateHero(scroll.heroProgress);
   // Map fully in view: show the banner. It leaves on the scroll input itself, not the smoothed

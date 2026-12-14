@@ -51,9 +51,9 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Layers, back to front: hero (10) → 3D clouds and map (11, see-through until the
-   clouds have covered the hero) → captions, map banner, hint, rail (12–13) →
-   map controls (15) → nav (20) → loader (30) */
+/* Layers, back to front: 3D clouds and map (11) → captions, map banner, hint,
+   rail (12–13) → hero (14, slides up and away) → map controls (15) → nav (20) →
+   loader (30) */
 #scene {
   position: fixed;
   inset: 0;
@@ -562,7 +562,7 @@ body.is-dragging-map #scene { cursor: grabbing; }
   height: calc(100dvh - var(--nav-h));
   overflow: hidden;
   background: #2b3138;
-  z-index: 10;
+  z-index: 14;      /* in front of the 3D scene and captions, so it slides away to reveal them */
   will-change: transform;
 }
 
