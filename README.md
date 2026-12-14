@@ -67,6 +67,12 @@ When adding a section, give it a short name (ideally its Figma frame name), use 
 
 The main numbers live at the top of `main.js` under **SETTINGS**: captions, scroll lengths, cloud layers, map zoom, shadow strength. Add `?p=0.5` to the URL to jump halfway through the clouds.
 
+**The map.** Two maps, stored as KTX2 (compressed GPU textures) in `assets/map/`: the brands map (`map-brands`) shows when you land, and scrolling on fades it into the stations map (`map-stations`); see `MAP_SCROLL_VH` and `MAP_SWAP` in `main.js`. Each comes in two sizes, made from the full-size originals (6834 × 2959 WebP): `-hd` (6832 px, about 3.7 MB) for computers whose GPU takes textures that big, and a 4096 px version (about 1.4 MB) for phones and smaller GPUs. `?p=1` opens on the landed map, `?p=1.5` halfway through the swap, `?p=2` at the end. To re-encode a map, scale it to a height that's a multiple of 4 (6832 × 2956 or 4096 × 1772), then, with [KTX-Software](https://github.com/KhronosGroup/KTX-Software) installed:
+
+```bash
+ktx create --format R8G8B8_SRGB --assign-tf srgb --encode basis-lz --clevel 5 --qlevel 255 --generate-mipmap map.png map.ktx2
+```
+
 ## Fonts
 
 Basement Grotesque and VT323 are in `assets/fonts/`. Stratum2 loads from Adobe Fonts (kit `pco2skk`, linked in `index.html`) and is used in CSS as `stratum-2-web`. The kit only serves the font to domains allowed in its Adobe Fonts project settings, so add the live site's domain there before launch.

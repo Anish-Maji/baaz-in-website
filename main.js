@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { KTX2Loader } from './vendor/loaders/KTX2Loader.js';
-import { createLoader, fetchWithProgress, trackVideo } from './loader.js';
+import { createLoader, trackVideo } from './loader.js';
 import { initNavScramble } from './nav-scramble.js';
 import { splitWords, decode } from './text-fx.js';
 
@@ -19,6 +19,15 @@ const CAPTIONS = [
 
 const HERO_SCROLL_VH = 110;     // scrolling it takes to slide the hero away
 const SCROLL_LENGTH_VH = 368;   // how much "scrolling" the cloud fly-through takes
+const MAP_SCROLL_VH = 120;      // scrolling on the landed map, where the brands map fades into the stations map
+const MAP_SWAP = [0.3, 0.75];   // the part of that scroll (0 → 1) where the crossfade happens
+// The two maps, as KTX2 (compressed GPU textures: small to download, light on graphics memory).
+// The first is shown on landing; scrolling on fades it into the second. Computers whose
+// graphics take textures this big get the full 6832 px maps; phones and smaller GPUs the 4096 px ones.
+const MAP_FILES = {
+  hd: { files: ['./assets/map/map-brands-hd.ktx2', './assets/map/map-stations-hd.ktx2'], width: 6832, bytes: 3.7e6 },
+  sd: { files: ['./assets/map/map-brands.ktx2', './assets/map/map-stations.ktx2'], width: 4096, bytes: 1.43e6 },
+};
 const LANDING_IN = 0.985;       // the 'gig economy' banner plays in once clouds have cleared (scroll progress)…
 const LANDING_OUT = 0.98;       // …and leaves as soon as a scroll heads back up past this, before the clouds return
 const MOBILE_SCROLL_FACTOR = 0.7;
@@ -381,7 +390,9 @@ const MAP_VERT = /* glsl */ `
 
 const MAP_FRAG = /* glsl */ `
   precision highp float;
-  uniform sampler2D uMap;
+  uniform sampler2D uMap;          // brands map (shown first)
+  uniform sampler2D uMap2;         // stations map (fades in as you scroll on)
+  uniform float uMapMix;           // 0 = first map, 1 = second
   uniform sampler2D uShadowMap;
   uniform vec2 uShadowOffset;
   uniform vec2 uShadowTiling;
@@ -393,7 +404,9 @@ const MAP_FRAG = /* glsl */ `
   uniform float uOpacity;
   varying vec2 vUv;
   void main() {
-    vec4 m = texture2D(uMap, vUv);
+    // KTX2 images are stored top row first, so read them upside down
+    vec2 mapUv = vec2(vUv.x, 1.0 - vUv.y);
+    vec4 m = mix(texture2D(uMap, mapUv), texture2D(uMap2, mapUv), uMapMix);
 
     // repeat the blurry shadow tile from the atlas across the whole map
     vec2 tiled = fract(vUv * uShadowTiling + uShadowOffset);
@@ -410,7 +423,7 @@ const MAP_FRAG = /* glsl */ `
 `;
 
 class CityMap {
-  constructor(mapTexture, cloudsTexture) {
+  constructor([mapTexture, mapTexture2], cloudsTexture) {
     this.aspect = mapTexture.image.width / mapTexture.image.height;
     const texel = 0.5 / (cloudsTexture.image?.width || 1024);
     const s = SHADOW_SPRITE;
@@ -418,6 +431,8 @@ class CityMap {
 
     this.uniforms = {
       uMap: { value: mapTexture },
+      uMap2: { value: mapTexture2 },
+      uMapMix: { value: 0 },
       uShadowMap: { value: cloudsTexture },
       uShadowOffset: { value: new THREE.Vector2(0, 0) },
       // keep the shadow tile's own proportions on the wide map
@@ -595,7 +610,7 @@ class ScrollManager {
     this.target = clamp(this.target + delta, 0, this.total);
   }
 
-  // Two stages, like the original site: the hero first, then the clouds.
+  // Three stages: the hero, the clouds, then a stretch on the landed map (the map swap).
   resize() {
     // a hidden or minimised tab can report a ~0 height; ignore it so the position isn't lost
     if (window.innerHeight < 50 && this.total) return;
@@ -604,15 +619,17 @@ class ScrollManager {
     const unit = (window.innerHeight / 100) * (isMobile() ? MOBILE_SCROLL_FACTOR : 1);
     this.heroLength = HERO_SCROLL_VH * unit;
     this.cloudLength = SCROLL_LENGTH_VH * unit;
-    this.total = this.heroLength + this.cloudLength;
+    this.mapLength = MAP_SCROLL_VH * unit;
+    this.total = this.heroLength + this.cloudLength + this.mapLength;
     this.target = keep * this.total;
     this.pos = keepPos * this.total;
     this._split();
   }
 
-  // jump straight to a point in the cloud stage (0–1)
+  // jump straight to a point in the cloud stage (0–1); above 1 goes on into the map stage (1.5 = halfway)
   jump(cloudProgress) {
-    this.target = this.pos = this.heroLength + clamp(cloudProgress, 0, 1) * this.cloudLength;
+    const p = clamp(cloudProgress, 0, 2);
+    this.target = this.pos = this.heroLength + Math.min(p, 1) * this.cloudLength + Math.max(0, p - 1) * this.mapLength;
     this._split();
   }
 
@@ -621,6 +638,8 @@ class ScrollManager {
     this.progress = clamp((this.pos - this.heroLength) / this.cloudLength, 0, 1);
     // where the scroll is heading: changes the instant you scroll, before the smoothed position catches up
     this.targetProgress = clamp((this.target - this.heroLength) / this.cloudLength, 0, 1);
+    // on the landed map: 0 → 1 across the map stage
+    this.mapProgress = clamp((this.pos - this.heroLength - this.cloudLength) / this.mapLength, 0, 1);
     this.overall = this.pos / this.total;
   }
 
@@ -901,7 +920,8 @@ syncHeroVideo();
 // The loader's white bar fills as these download. Weights are rough file sizes in bytes.
 const loadJobs = {
   clouds: loader.track(85e3),
-  map: loader.track(3.3e6),
+  map: loader.track(1.43e6),       // weights updated to the chosen map size in loadTextures()
+  map2: loader.track(1.43e6),
   video: loader.track(5.1e6),
   fonts: loader.track(2e5),
   scene: loader.track(4e5),      // building the scene after the downloads
@@ -1015,19 +1035,20 @@ function loadTextures() {
   const ktx2 = new KTX2Loader().setTranscoderPath('./vendor/basis/').detectSupport(renderer);
   const cloudsFile = './assets/clouds.ktx2';
   const progress = (job) => (e) => { if (e.total) job.progress(e.loaded / e.total); };
-  const mapBlob = fetchWithProgress('./assets/map.webp', (f) => loadJobs.map.progress(f));
+  const mapJobs = [loadJobs.map, loadJobs.map2];
+  // KTX2 can't be shrunk on the fly, so only use the big maps where the GPU accepts them
+  const tier = !isMobile() && renderer.capabilities.maxTextureSize >= MAP_FILES.hd.width ? MAP_FILES.hd : MAP_FILES.sd;
+  mapJobs.forEach((job) => job.setWeight?.(tier.bytes));
   return Promise.all([
     ktx2.loadAsync(cloudsFile, progress(loadJobs.clouds)).finally(() => loadJobs.clouds.done()),
-    mapBlob.then(async (blob) => {
-      const url = URL.createObjectURL(blob);
-      try { return await new THREE.TextureLoader().loadAsync(url); }
-      finally { URL.revokeObjectURL(url); loadJobs.map.done(); }
-    }),
-  ]).then(([cloudsTex, mapTex]) => {
+    ...tier.files.map((file, i) => ktx2.loadAsync(file, progress(mapJobs[i])).finally(() => mapJobs[i].done())),
+  ]).then(([cloudsTex, ...mapTex]) => {
     ktx2.dispose();
     cloudsTex.colorSpace = THREE.SRGBColorSpace;
-    mapTex.colorSpace = THREE.SRGBColorSpace;
-    mapTex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    for (const t of mapTex) {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    }
     return { cloudsTex, mapTex };
   });
 }
@@ -1058,6 +1079,8 @@ function frame(now) {
   rig.update(dt);
   mapNav.update(p);
   cityMap.update(dt, p);
+  // scrolling on past the landing fades the brands map into the stations map
+  cityMap.uniforms.uMapMix.value = smoothstep(MAP_SWAP[0], MAP_SWAP[1], scroll.mapProgress);
   clouds.update(dt, p);
   captions.update(p);
 

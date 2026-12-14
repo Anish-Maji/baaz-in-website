@@ -103,6 +103,7 @@ export function createLoader(el) {
       jobs.push(job);
       return {
         progress(f) { if (Number.isFinite(f)) job.p = Math.max(job.p, Math.min(1, f)); },
+        setWeight(w) { if (w > 0) job.weight = w; },
         done() { job.p = 1; },
       };
     },
